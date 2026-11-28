@@ -5,10 +5,14 @@ import { LoadedStructure, Representation, StructureComponentType, CryptoBenchRes
 export interface AppContextType {
     loadedStructures: LoadedStructure[];
     setLoadedStructures: React.Dispatch<React.SetStateAction<LoadedStructure[]>>;
-    selectedRepresentations: Record<StructureComponentType, Representation>;
-    setSelectedRepresentations: React.Dispatch<React.SetStateAction<Record<StructureComponentType, Representation>>>;
-    selectedColors: Record<StructureComponentType, string>;
-    setSelectedColors: React.Dispatch<React.SetStateAction<Record<StructureComponentType, string>>>;
+    queryRepresentations: Record<StructureComponentType, Representation>;
+    setQueryRepresentations: React.Dispatch<React.SetStateAction<Record<StructureComponentType, Representation>>>;
+    queryColors: Record<StructureComponentType, string>;
+    setQueryColors: React.Dispatch<React.SetStateAction<Record<StructureComponentType, string>>>;
+    ahojRepresentations: Record<StructureComponentType, Representation>;
+    setAhojRepresentations: React.Dispatch<React.SetStateAction<Record<StructureComponentType, Representation>>>;
+    ahojColors: Record<StructureComponentType, string>;
+    setAhojColors: React.Dispatch<React.SetStateAction<Record<StructureComponentType, string>>>;
     cryptoBenchResult: CryptoBenchResult | null;
     setCryptoBenchResult: React.Dispatch<React.SetStateAction<CryptoBenchResult | null>>;
 }

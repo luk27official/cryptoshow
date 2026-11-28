@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { AHoJResponse, AHoJStructure } from "../types";
-import { usePlugin, useAppContext, useAHoJAnimation } from "../hooks";
+import { usePlugin, useAppContext, useAHoJAnimation, useAHoJStructureLoad } from "../hooks";
+import { focusLigands, focusPocketResidues } from "./MolstarComponent";
+import FocusButtons from "./molstar/FocusButtons";
 import "./AHoJResults.css";
 
 interface AHoJResultsProps {
@@ -15,16 +17,17 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
     const {
         loadedStructures,
         setLoadedStructures,
-        selectedRepresentations,
+        ahojRepresentations,
+        ahojColors,
         cryptoBenchResult
     } = useAppContext();
 
     const {
         loadingStructure,
         handlePlayAnimation,
-        checkStructureEquivalence,
-        checkStructureInLoadedStructures
+        checkStructureEquivalence
     } = useAHoJAnimation();
+    const { loadingKey, structureKey, findLoaded, toggleStructure, showStructure } = useAHoJStructureLoad();
 
     const [sortField, setSortField] = useState<SortField>("rmsd");
     const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -74,13 +77,31 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
         }
     };
 
+    const appearance = { representations: ahojRepresentations, colors: ahojColors };
+
+    const mappedResidueIds = (structure: AHoJStructure) => {
+        const raw = structure.attrs?.mapped_binding_residues;
+        if (typeof raw !== "string") return [];
+        return raw.split(/\s+/).flatMap(token => {
+            const parts = token.split("_");
+            if (parts.length < 3) return [];
+            const seq = parts[parts.length - 1].replace(/\D/g, "");
+            return seq ? [`${parts[0]}_${seq}`] : [];
+        });
+    };
+
+    const withStructure = async (structure: AHoJStructure) => {
+        if (!cryptoBenchResult) return;
+        return showStructure(structure, plugin, cryptoBenchResult, appearance, loadedStructures, setLoadedStructures);
+    };
+
     const onPlayAnimation = (structure: AHoJStructure & { type: string; }) => {
         if (!cryptoBenchResult) return;
         handlePlayAnimation(
             structure,
             plugin,
             cryptoBenchResult,
-            selectedRepresentations,
+            { representations: ahojRepresentations, colors: ahojColors },
             loadedStructures,
             setLoadedStructures
         );
@@ -117,11 +138,16 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                 <th onClick={() => handleSort("ligands")} className="sortable">
                                     Ligands{renderSortIndicator("ligands")}
                                 </th>
+                                <th>Focus</th>
+                                <th>Viewer</th>
                                 <th>Animation</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {sortedStructures.map((s, index) => (
+                            {sortedStructures.map((s, index) => {
+                                const loaded = findLoaded(s, loadedStructures);
+                                const isLoading = loadingKey === structureKey(s);
+                                return (
                                 <tr key={`${s.pdb_id}_${s.structure_file}_${s.target_chains.join(",")}_${s.chains.join(",")}_${s.type}_${index}`}>
                                     <td>
                                         {s.pdb_id.length === 4 ? (
@@ -150,20 +176,45 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                     <td>{s.chains.join(", ")}</td>
                                     <td>{s.ligands.filter((e) => e !== "").length > 0 ? s.ligands.filter((e) => e !== "").join(", ") : "N/A"}</td>
                                     <td>
+                                        <FocusButtons
+                                            onPocket={() => {
+                                                void withStructure(s).then(loaded => {
+                                                    if (!loaded) return;
+                                                    focusPocketResidues(plugin, loaded, mappedResidueIds(s), "auth");
+                                                });
+                                            }}
+                                            onLigand={() => {
+                                                void withStructure(s).then(loaded => {
+                                                    if (!loaded) return;
+                                                    focusLigands(plugin, loaded, s.ligands);
+                                                });
+                                            }}
+                                        />
+                                    </td>
+                                    <td>
                                         <button
-                                            className={`load-structure-button ${checkStructureInLoadedStructures(s, loadedStructures) ? "loaded" : ""}`}
-                                            onClick={() => onPlayAnimation(s)}
-                                            disabled={checkStructureEquivalence(loadingStructure, s) || checkStructureInLoadedStructures(s, loadedStructures)}
+                                            className={`load-structure-button ${loaded?.isVisible ? "loaded" : ""}`}
+                                            onClick={() => {
+                                                if (!cryptoBenchResult) return;
+                                                toggleStructure(s, plugin, cryptoBenchResult, appearance, loadedStructures, setLoadedStructures);
+                                            }}
+                                            disabled={isLoading || !s.structure_file_url}
                                         >
-                                            {loadingStructure && checkStructureEquivalence(loadingStructure, s)
-                                                ? "Loading..."
-                                                : checkStructureInLoadedStructures(s, loadedStructures)
-                                                    ? "Loaded"
-                                                    : "Play"}
+                                            {isLoading ? "Loading..." : loaded?.isVisible ? "Unload" : "Load"}
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <button
+                                            className="load-structure-button"
+                                            onClick={() => onPlayAnimation(s)}
+                                            disabled={checkStructureEquivalence(loadingStructure, s)}
+                                        >
+                                            {loadingStructure && checkStructureEquivalence(loadingStructure, s) ? "Loading..." : "Play"}
                                         </button>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

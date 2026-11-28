@@ -13,7 +13,7 @@ import MolstarControls from "../components/MolstarControls";
 function VisualizationContent() {
     const {
         setLoadedStructures,
-        selectedRepresentations,
+        queryRepresentations,
         cryptoBenchResult,
         setCryptoBenchResult
     } = useAppContext();
@@ -72,17 +72,17 @@ function VisualizationContent() {
             const initPlugin = async () => {
                 const pluginInstance = await initializePlugin();
                 setPlugin(pluginInstance);
-                const loaded = await loadStructure(pluginInstance, getApiUrl(`/file/${cryptoBenchResult!.file_hash}/${cryptoBenchResult!.input_structure}`), undefined, undefined, cryptoBenchResult);
+                const loaded = await loadStructure(pluginInstance, getApiUrl(`/file/${cryptoBenchResult!.file_hash}/${cryptoBenchResult!.input_structure}`), undefined, undefined, cryptoBenchResult, { chain: queryRepresentations.chain, ligand: queryRepresentations.ligand });
                 setLoadedStructures(prevStructures => [...prevStructures, loaded]);
-                showOneComponentRepresentation(pluginInstance, loaded, "chain", selectedRepresentations.chain);
+                showOneComponentRepresentation(pluginInstance, loaded, "chain", queryRepresentations.chain);
                 const pocketReprs = await loadPockets(pluginInstance, loaded.structure, cryptoBenchResult!, null);
                 loaded.pocketRepresentations = pocketReprs;
-                showOneComponentRepresentation(pluginInstance, loaded, "pocket", selectedRepresentations.pocket);
-                showOneComponentRepresentation(pluginInstance, loaded, "ligand", selectedRepresentations.ligand);
+                showOneComponentRepresentation(pluginInstance, loaded, "pocket", queryRepresentations.pocket);
+                showOneComponentRepresentation(pluginInstance, loaded, "ligand", queryRepresentations.ligand);
             };
             initPlugin();
         }
-    }, [cryptoBenchResult, plugin, selectedRepresentations, setLoadedStructures]);
+    }, [cryptoBenchResult, plugin, queryRepresentations, setLoadedStructures]);
 
     if (!taskId) {
         return (

@@ -79,6 +79,74 @@ export const initializePlugin = async () => {
     return MolstarPlugin;
 };
 
+const hiddenUnless = (type: Representation, shown?: Representation) => {
+    if (shown === undefined || type === shown) return undefined;
+    return { initialState: { isHidden: true } };
+};
+
+const uniformColor = (color?: string) => {
+    if (!color) return { color: "uniform" as const };
+    return { color: "uniform" as const, colorParams: { value: Color.fromHexStyle(color) } };
+};
+
+const residueSelection = (residueIds: string[], numbering: ResidueNumbering) => {
+    const byChain = new Map<string, number[]>();
+    for (const residueId of residueIds) {
+        const [chainId, seqId] = residueId.split("_");
+        const position = Number(seqId);
+        if (!chainId || Number.isNaN(position)) continue;
+        const positions = byChain.get(chainId) ?? [];
+        positions.push(position);
+        byChain.set(chainId, positions);
+    }
+
+    const tests = [...byChain.entries()].map(([chainId, positions]) => MS.core.logic.and([
+        MS.core.rel.eq([chainProperty(numbering), chainId]),
+        MS.core.set.has([MS.set(...positions), seqProperty(numbering)]),
+    ]));
+    const residueTest = tests.length === 1 ? tests[0] : MS.core.logic.or(tests);
+    return MS.struct.generator.atomGroups({ "residue-test": residueTest });
+};
+
+let currentFocusKey: string | null = null;
+
+const focusSelection = (plugin: PluginUIContext, data: Parameters<typeof Script.getStructureSelection>[1], query: ReturnType<typeof residueSelection>, key: string) => {
+    if (currentFocusKey === key) {
+        plugin.managers.interactivity.lociSelects.deselectAll();
+        currentFocusKey = null;
+        return;
+    }
+    const selection = Script.getStructureSelection(query, data);
+    const loci = StructureSelection.toLociWithSourceUnits(selection);
+    if (Loci.isEmpty(loci)) return;
+    plugin.managers.interactivity.lociSelects.deselectAll();
+    plugin.managers.camera.focusLoci(loci);
+    plugin.managers.interactivity.lociSelects.select({ loci });
+    currentFocusKey = key;
+};
+
+export const focusPocketResidues = (plugin: PluginUIContext, loaded: LoadedStructure, residueIds: string[], numbering: ResidueNumbering) => {
+    const data = loaded.structure.cell?.obj?.data;
+    if (!data || residueIds.length === 0) return;
+    const key = `${loaded.data.ref}:pocket:${numbering}:${residueIds.join(",")}`;
+    focusSelection(plugin, data, residueSelection(residueIds, numbering), key);
+};
+
+export const focusLigands = (plugin: PluginUIContext, loaded: LoadedStructure, ligandNames: string[] = []) => {
+    const data = loaded.structure.cell?.obj?.data;
+    if (!data) return;
+    const names = ligandNames.filter(name => name.trim() !== "");
+    const namedResidue = names.length > 0
+        ? MS.core.logic.or([
+            MS.core.set.has([MS.set(...names), MS.struct.atomProperty.macromolecular.auth_comp_id()]),
+            MS.core.set.has([MS.set(...names), MS.struct.atomProperty.macromolecular.label_comp_id()]),
+        ])
+        : MS.core.rel.eq([MS.struct.atomProperty.macromolecular.entityType(), "non-polymer"]);
+    const query = MS.struct.generator.atomGroups({ "residue-test": namedResidue });
+    const key = `${loaded.data.ref}:ligand:${names.join(",")}`;
+    focusSelection(plugin, data, query, key);
+};
+
 /**
  * Loads a structure and its trajectory (if present) into the Mol* plugin.
  * @param plugin Mol* plugin instance
@@ -88,7 +156,7 @@ export const initializePlugin = async () => {
  * @param prediction CryptoBench result object (optional)
  * @returns Loaded structure object containing the structure, data, and representations
  */
-export const loadStructure = async (plugin: PluginUIContext, structureUrl: string, trajectoryUrl: string | undefined, ahojStructure: AHoJStructure | undefined, prediction: CryptoBenchResult | undefined): Promise<LoadedStructure> => {
+export const loadStructure = async (plugin: PluginUIContext, structureUrl: string, trajectoryUrl: string | undefined, ahojStructure: AHoJStructure | undefined, prediction: CryptoBenchResult | undefined, shown?: { chain: Representation; ligand: Representation; chainColor?: string; ligandColor?: string; }): Promise<LoadedStructure> => {
     let structureNameShort;
 
     // for aligned structures, we want to prettify the name if possible
@@ -147,8 +215,8 @@ export const loadStructure = async (plugin: PluginUIContext, structureUrl: strin
     if (polymer) {
         const cartoon = await plugin.builders.structure.representation.addRepresentation(polymer, {
             type: "cartoon",
-            color: "uniform",
-        });
+            ...uniformColor(shown?.chainColor),
+        }, hiddenUnless("cartoon", shown?.chain));
         await plugin.build().commit();
 
         representations.push({ type: "cartoon", object: cartoon });
@@ -157,8 +225,8 @@ export const loadStructure = async (plugin: PluginUIContext, structureUrl: strin
             // only create molecular surface if not aligning, this one is really heavy
             const surface = await plugin.builders.structure.representation.addRepresentation(polymer, {
                 type: "molecular-surface",
-                color: "uniform",
-            });
+                ...uniformColor(shown?.chainColor),
+            }, hiddenUnless("molecular-surface", shown?.chain));
             await plugin.build().commit();
 
             representations.push({ type: "molecular-surface", object: surface });
@@ -166,16 +234,16 @@ export const loadStructure = async (plugin: PluginUIContext, structureUrl: strin
 
         const ballAndStick = await plugin.builders.structure.representation.addRepresentation(polymer, {
             type: "ball-and-stick",
-            color: "uniform",
-        });
+            ...uniformColor(shown?.chainColor),
+        }, hiddenUnless("ball-and-stick", shown?.chain));
         await plugin.build().commit();
 
         representations.push({ type: "ball-and-stick", object: ballAndStick });
 
         const backbone = await plugin.builders.structure.representation.addRepresentation(polymer, {
             type: "backbone",
-            color: "uniform",
-        });
+            ...uniformColor(shown?.chainColor),
+        }, hiddenUnless("backbone", shown?.chain));
         await plugin.build().commit();
 
         representations.push({ type: "backbone", object: backbone });
@@ -185,7 +253,7 @@ export const loadStructure = async (plugin: PluginUIContext, structureUrl: strin
         await overPaintStructureWithPrediction(plugin, representations, prediction);
     }
 
-    const ligandRepresentations = await createLigandRepresentations(plugin, structure, !structureNameShort);
+    const ligandRepresentations = await createLigandRepresentations(plugin, structure, !structureNameShort, shown?.ligand, shown?.ligandColor);
 
     const loadedStucture: LoadedStructure = {
         structure: structure,
@@ -195,6 +263,7 @@ export const loadStructure = async (plugin: PluginUIContext, structureUrl: strin
         ligandRepresentations: ligandRepresentations,
         structureUrl: structureUrl,
         structureName: structureUrl.split("/").pop()!,
+        isVisible: true,
         ahojStructure: ahojStructure
     };
 
@@ -206,7 +275,7 @@ export const loadStructure = async (plugin: PluginUIContext, structureUrl: strin
  * @param plugin Mol* plugin instance
  * @param structure Structure object
  */
-const createLigandRepresentations = async (plugin: PluginUIContext, structure: StateObjectSelector, includeSurface: boolean): Promise<RepresentationWithRef[]> => {
+const createLigandRepresentations = async (plugin: PluginUIContext, structure: StateObjectSelector, includeSurface: boolean, shown?: Representation, color?: string): Promise<RepresentationWithRef[]> => {
     const shownGroups = ["ion", "ligand", "lipid", "branched", "non-standard", "coarse"] as const;
     const representationTypes: Exclude<Representation, "none">[] = includeSurface
         ? ["cartoon", "ball-and-stick", "molecular-surface", "backbone"]
@@ -220,8 +289,8 @@ const createLigandRepresentations = async (plugin: PluginUIContext, structure: S
         for (const type of representationTypes) {
             const object = await plugin.builders.structure.representation.addRepresentation(component, {
                 type: type,
-                color: "uniform",
-            });
+                ...uniformColor(color),
+            }, hiddenUnless(type, shown));
             representations.push({ type: type, object: object });
         }
     }
@@ -275,6 +344,29 @@ export const showOnePocketRepresentation = async (
     representationType: Representation | null
 ) => {
     return showOneRepresentation(plugin, loadedStructure.pocketRepresentations, representationType);
+};
+
+export const setLoadedStructureHidden = (
+    plugin: PluginUIContext,
+    loaded: LoadedStructure,
+    hidden: boolean
+) => {
+    setSubtreeVisibility(plugin.state.data, loaded.data.ref, hidden);
+};
+
+export const showLoadedStructureRepresentations = async (
+    plugin: PluginUIContext,
+    loaded: LoadedStructure,
+    selectedRepresentations: Record<StructureComponentType, Representation>,
+    colors?: Record<StructureComponentType, string>
+) => {
+    await showOneComponentRepresentation(plugin, loaded, "chain", selectedRepresentations.chain);
+    await showOneComponentRepresentation(plugin, loaded, "pocket", selectedRepresentations.pocket);
+    await showOneComponentRepresentation(plugin, loaded, "ligand", selectedRepresentations.ligand);
+    if (!colors) return;
+    await setComponentColor(plugin, loaded, "chain", colors.chain);
+    await setComponentColor(plugin, loaded, "pocket", colors.pocket);
+    await setComponentColor(plugin, loaded, "ligand", colors.ligand);
 };
 
 export const showOneComponentRepresentation = async (

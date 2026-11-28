@@ -39,3 +39,24 @@
     border-radius: 0.25rem;
     color: var(--text-secondary);
 }
+
+.focus-buttons {
+    display: flex;
+    gap: 0.375rem;
+}
+
+.focus-button {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.25rem;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.focus-button:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./RepresentationSelect.css";
-import { Representation, RepresentationChange, StructureComponentType, representationOptions } from "../../types";
+import { Representation, RepresentationChange, StructureComponentType, StructureControlTarget, representationOptions } from "../../types";
 
 const componentLabels: Record<StructureComponentType, { representation: string; color: string; }> = {
     chain: { representation: "Chain representation", color: "Chain color" },
@@ -23,13 +23,14 @@ const colorOptions = [
 ];
 
 interface RepresentationSelectProps {
+    target: StructureControlTarget;
     componentType: StructureComponentType;
     representation: Representation;
     color: string;
     onChange: (change: RepresentationChange) => void;
 }
 
-function RepresentationSelect({ componentType, representation, color, onChange }: RepresentationSelectProps) {
+function RepresentationSelect({ target, componentType, representation, color, onChange }: RepresentationSelectProps) {
     const [open, setOpen] = useState(false);
     const colorPickerRef = useRef<HTMLDivElement>(null);
 
@@ -47,13 +48,14 @@ function RepresentationSelect({ componentType, representation, color, onChange }
 
     return (
         <div className="molstar-control-group">
-            <label className="molstar-control-label" htmlFor={`${componentType}-representation-select`}>
+            <label className="molstar-control-label" htmlFor={`${target}-${componentType}-representation-select`}>
                 {componentLabels[componentType].representation}
             </label>
             <select
-                id={`${componentType}-representation-select`}
+                id={`${target}-${componentType}-representation-select`}
                 value={representation}
                 onChange={(e) => onChange({
+                    target,
                     structureComponentType: componentType,
                     representationChanged: true,
                     colorChanged: false,
@@ -66,12 +68,12 @@ function RepresentationSelect({ componentType, representation, color, onChange }
                     <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
             </select>
-            <label className="molstar-control-label" htmlFor={`${componentType}-color-picker`}>
+            <label className="molstar-control-label" htmlFor={`${target}-${componentType}-color-picker`}>
                 {componentLabels[componentType].color}
             </label>
             <div className="color-picker" ref={colorPickerRef}>
                 <div
-                    id={`${componentType}-color-picker`}
+                    id={`${target}-${componentType}-color-picker`}
                     className="color-picker-button"
                     role="button"
                     tabIndex={0}
@@ -97,6 +99,7 @@ function RepresentationSelect({ componentType, representation, color, onChange }
                                 style={{ background: option.value }}
                                 onClick={() => {
                                     onChange({
+                                        target,
                                         structureComponentType: componentType,
                                         representationChanged: false,
                                         colorChanged: true,

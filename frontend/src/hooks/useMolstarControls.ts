@@ -19,6 +19,9 @@ export const useMolstarControls = () => {
         change: RepresentationChange
     ) => {
         loadedStructures.forEach(loadedStructure => {
+            if (!loadedStructure.isVisible) return;
+            const isAhojStructure = Boolean(loadedStructure.ahojStructure);
+            if ((change.target === "ahoj") !== isAhojStructure) return;
             if (change.representationChanged) {
                 showOneComponentRepresentation(plugin, loadedStructure, change.structureComponentType, change.representation);
             }

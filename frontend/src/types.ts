@@ -69,6 +69,7 @@ export type AHoJStructure = {
     structure_file_url: string;
     target_chains: string[];
     uniprot_ids: string[];
+    attrs?: Record<string, unknown>;
 };
 
 export type AHoJResponse = {
@@ -87,9 +88,12 @@ export type AHoJResponse = {
 
 export type StructureComponentType = "pocket" | "chain" | "ligand";
 
+export type StructureControlTarget = "query" | "ahoj";
+
 export type Representation = "cartoon" | "ball-and-stick" | "molecular-surface" | "backbone" | "none";
 
 export interface RepresentationChange {
+    target: StructureControlTarget;
     structureComponentType: StructureComponentType;
     representationChanged: boolean;
     colorChanged: boolean;
@@ -97,16 +101,27 @@ export interface RepresentationChange {
     representation: Representation;
 }
 
+export type ComponentAppearance = {
+    representations: Record<StructureComponentType, Representation>;
+    colors: Record<StructureComponentType, string>;
+};
+
 export const defaultComponentRepresentations: Record<StructureComponentType, Representation> = {
     chain: "cartoon",
     pocket: "backbone",
     ligand: "ball-and-stick",
 };
 
-export const defaultComponentColors: Record<StructureComponentType, string> = {
+export const defaultQueryColors: Record<StructureComponentType, string> = {
     chain: "#ffffff",
     pocket: "#1abc9c",
     ligand: "#e74c3c",
+};
+
+export const defaultAhojColors: Record<StructureComponentType, string> = {
+    chain: "#3498db",
+    pocket: "#9b59b6",
+    ligand: "#e67e22",
 };
 
 export const representationOptions: { value: Representation; label: string; }[] = [
@@ -133,6 +148,8 @@ export type LoadedStructure = {
     ligandRepresentations: RepresentationWithRef[];
     structureUrl: string;
     structureName: string;
+    isVisible: boolean;
+    isTrajectory?: boolean;
     ahojStructure?: AHoJStructure;
 };
 

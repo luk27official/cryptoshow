@@ -4,6 +4,7 @@ export { useAHoJService } from "./useAHoJService";
 export { useAHoJConfiguration } from "./useAHoJConfiguration";
 export { useMolstarControls } from "./useMolstarControls";
 export { useAHoJAnimation } from "./useAHoJAnimation";
+export { useAHoJStructureLoad } from "./useAHoJStructureLoad";
 export { useAppContext } from "./useApp";
 export { usePlugin } from "./usePlugin";
 export { useTheme } from "./useTheme";

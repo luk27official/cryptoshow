@@ -1,10 +1,9 @@
 import { useState, useCallback } from "react";
 import {
     AHoJStructure,
+    ComponentAppearance,
     LoadedStructure,
     TrajectoryTaskResult,
-    Representation,
-    StructureComponentType,
     CryptoBenchResult
 } from "../types";
 import { useAHoJService } from "./useAHoJService";
@@ -14,6 +13,7 @@ import {
     showOneComponentRepresentation,
     resetCamera,
     setStructureTransparency,
+    setLoadedStructureHidden,
     removeFromStateTree
 } from "../components/MolstarComponent";
 import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
@@ -63,7 +63,7 @@ export const useAHoJAnimation = () => {
         structure: AHoJStructure & { type: string; },
         plugin: PluginUIContext,
         cryptoBenchResult: CryptoBenchResult,
-        selectedRepresentations: Record<StructureComponentType, Representation>,
+        appearance: ComponentAppearance,
         loadedStructures: LoadedStructure[],
         setLoadedStructures: (structures: LoadedStructure[]) => void
     ) => {
@@ -98,27 +98,33 @@ export const useAHoJAnimation = () => {
                         getApiUrl(`/file/${cryptoBenchResult.file_hash}/${result.trimmed_pdb}`),
                         getApiUrl(`/file/${cryptoBenchResult.file_hash}/${result.trajectory}`),
                         structure,
-                        undefined
+                        undefined,
+                        {
+                            chain: appearance.representations.chain,
+                            ligand: appearance.representations.ligand,
+                            chainColor: appearance.colors.chain,
+                            ligandColor: appearance.colors.ligand,
+                        }
                     );
 
-                    showOneComponentRepresentation(plugin, loadedStructure, "chain", selectedRepresentations.chain);
-                    showOneComponentRepresentation(plugin, loadedStructure, "ligand", selectedRepresentations.ligand);
+                    showOneComponentRepresentation(plugin, loadedStructure, "chain", appearance.representations.chain);
+                    showOneComponentRepresentation(plugin, loadedStructure, "ligand", appearance.representations.ligand);
 
-                    const updatedStructures = await Promise.all(
-                        loadedStructures.map(async (s) => {
-                            if (s.structureName.includes("structure")) {
-                                await setStructureTransparency(plugin, 0.25, s.polymerRepresentations, s.structure);
-                                await setStructureTransparency(plugin, 0.4, s.pocketRepresentations, s.structure);
-                                return s;
-                            } else {
-                                removeFromStateTree(plugin, s.data.ref);
-                                return null;
-                            }
-                        })
-                    );
+                    const keptStructures: LoadedStructure[] = [];
+                    for (const loaded of loadedStructures) {
+                        if (!loaded.ahojStructure) {
+                            await setStructureTransparency(plugin, 0.25, loaded.polymerRepresentations, loaded.structure);
+                            await setStructureTransparency(plugin, 0.4, loaded.pocketRepresentations, loaded.structure);
+                            keptStructures.push(loaded);
+                        } else if (loaded.isTrajectory) {
+                            await removeFromStateTree(plugin, loaded.data.ref);
+                        } else {
+                            if (loaded.isVisible) setLoadedStructureHidden(plugin, loaded, true);
+                            keptStructures.push({ ...loaded, isVisible: false });
+                        }
+                    }
 
-                    const filtered: LoadedStructure[] = updatedStructures.filter((s): s is LoadedStructure => s !== null);
-                    setLoadedStructures([...filtered, loadedStructure]);
+                    setLoadedStructures([...keptStructures, { ...loadedStructure, isTrajectory: true }]);
 
                     playAnimation(plugin, 10);
                     resetCamera(plugin);

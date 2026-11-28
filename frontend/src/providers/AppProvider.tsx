@@ -1,5 +1,5 @@
 import React, { useState, ReactNode } from "react";
-import { LoadedStructure, CryptoBenchResult, defaultComponentColors, defaultComponentRepresentations } from "../types";
+import { LoadedStructure, CryptoBenchResult, defaultAhojColors, defaultComponentRepresentations, defaultQueryColors } from "../types";
 import AppContext from "../contexts/AppContext";
 
 interface AppProviderProps {
@@ -8,17 +8,23 @@ interface AppProviderProps {
 
 export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     const [loadedStructures, setLoadedStructures] = useState<LoadedStructure[]>([]);
-    const [selectedRepresentations, setSelectedRepresentations] = useState(defaultComponentRepresentations);
-    const [selectedColors, setSelectedColors] = useState(defaultComponentColors);
+    const [queryRepresentations, setQueryRepresentations] = useState(defaultComponentRepresentations);
+    const [queryColors, setQueryColors] = useState(defaultQueryColors);
+    const [ahojRepresentations, setAhojRepresentations] = useState(defaultComponentRepresentations);
+    const [ahojColors, setAhojColors] = useState(defaultAhojColors);
     const [cryptoBenchResult, setCryptoBenchResult] = useState<CryptoBenchResult | null>(null);
 
     const value = {
         loadedStructures,
         setLoadedStructures,
-        selectedRepresentations,
-        setSelectedRepresentations,
-        selectedColors,
-        setSelectedColors,
+        queryRepresentations,
+        setQueryRepresentations,
+        queryColors,
+        setQueryColors,
+        ahojRepresentations,
+        setAhojRepresentations,
+        ahojColors,
+        setAhojColors,
         cryptoBenchResult,
         setCryptoBenchResult,
     };

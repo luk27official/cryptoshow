@@ -6,12 +6,33 @@
     margin: 0.75rem 0.625rem;
 }
 
+.molstar-controls-section + .molstar-controls-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.focus-row {
+    justify-content: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.molstar-controls-heading {
+    margin: 0 0 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
 .molstar-controls-row {
     display: flex;
     flex-wrap: wrap;
     gap: 1.5rem;
     align-items: flex-end;
     justify-content: center;
+}
+
+.molstar-controls-actions {
+    margin-top: 1.25rem;
 }
 
 .molstar-control-button-container {

@@ -1,17 +1,26 @@
 import "./MolstarControls.css";
-import { RepresentationChange } from "../types";
+import { RepresentationChange, StructureComponentType, StructureControlTarget } from "../types";
 import { usePlugin, useAppContext, useMolstarControls } from "../hooks";
 import RepresentationSelect from "./molstar/RepresentationSelect";
+import FocusButtons from "./molstar/FocusButtons";
+import { focusLigands, focusPocketResidues, residueNumberingFor } from "./MolstarComponent";
+
+const controlComponents: StructureComponentType[] = ["chain", "pocket", "ligand"];
 
 function MolstarControls() {
     const plugin = usePlugin();
     const {
         loadedStructures,
         setLoadedStructures,
-        selectedRepresentations,
-        setSelectedRepresentations,
-        selectedColors,
-        setSelectedColors,
+        queryRepresentations,
+        setQueryRepresentations,
+        queryColors,
+        setQueryColors,
+        ahojRepresentations,
+        setAhojRepresentations,
+        ahojColors,
+        setAhojColors,
+        cryptoBenchResult,
     } = useAppContext();
 
     const {
@@ -21,15 +30,18 @@ function MolstarControls() {
     } = useMolstarControls();
 
     const handleRepresentationChange = (change: RepresentationChange) => {
+        const setRepresentations = change.target === "query" ? setQueryRepresentations : setAhojRepresentations;
+        const setColors = change.target === "query" ? setQueryColors : setAhojColors;
+
         if (change.representationChanged) {
-            setSelectedRepresentations(current => ({
+            setRepresentations(current => ({
                 ...current,
                 [change.structureComponentType]: change.representation,
             }));
         }
 
         if (change.colorChanged) {
-            setSelectedColors(current => ({
+            setColors(current => ({
                 ...current,
                 [change.structureComponentType]: change.color,
             }));
@@ -46,30 +58,52 @@ function MolstarControls() {
         removeSuperposition(plugin, loadedStructures, setLoadedStructures);
     };
 
-    const multipleStructuresLoaded = loadedStructures.length > 1;
+    const multipleStructuresLoaded = loadedStructures.filter(structure => structure.isVisible && structure.ahojStructure).length > 0;
+
+    const renderGroup = (target: StructureControlTarget, title: string) => {
+        const representations = target === "query" ? queryRepresentations : ahojRepresentations;
+        const colors = target === "query" ? queryColors : ahojColors;
+        return (
+            <section className="molstar-controls-section">
+                <h3 className="molstar-controls-heading">{title}</h3>
+                {target === "query" && (
+                    <div className="molstar-controls-row focus-row">
+                        <FocusButtons
+                            onPocket={() => {
+                                const query = loadedStructures.find(structure => !structure.ahojStructure);
+                                if (!query || !cryptoBenchResult) return;
+                                const residueIds = cryptoBenchResult.pockets.flatMap(pocket => pocket.residue_ids);
+                                focusPocketResidues(plugin, query, residueIds, residueNumberingFor(cryptoBenchResult.input_structure));
+                            }}
+                            onLigand={() => {
+                                const query = loadedStructures.find(structure => !structure.ahojStructure);
+                                if (!query) return;
+                                focusLigands(plugin, query);
+                            }}
+                        />
+                    </div>
+                )}
+                <div className="molstar-controls-row">
+                    {controlComponents.map(componentType => (
+                        <RepresentationSelect
+                            key={`${target}-${componentType}`}
+                            target={target}
+                            componentType={componentType}
+                            representation={representations[componentType]}
+                            color={colors[componentType]}
+                            onChange={handleRepresentationChange}
+                        />
+                    ))}
+                </div>
+            </section>
+        );
+    };
 
     return (
         <div className="molstar-controls-container">
-            <div className="molstar-controls-row">
-                <RepresentationSelect
-                    componentType="chain"
-                    representation={selectedRepresentations.chain}
-                    color={selectedColors.chain}
-                    onChange={handleRepresentationChange}
-                />
-                <RepresentationSelect
-                    componentType="pocket"
-                    representation={selectedRepresentations.pocket}
-                    color={selectedColors.pocket}
-                    onChange={handleRepresentationChange}
-                />
-                <RepresentationSelect
-                    componentType="ligand"
-                    representation={selectedRepresentations.ligand}
-                    color={selectedColors.ligand}
-                    onChange={handleRepresentationChange}
-                />
-
+            {renderGroup("query", "Query structure")}
+            {renderGroup("ahoj", "AHoJ structures")}
+            <div className="molstar-controls-row molstar-controls-actions">
                 <div className="molstar-control-button-container">
                     <button className="molstar-control-button" onClick={handleResetCamera}>Reset camera</button>
                 </div>
@@ -86,7 +120,7 @@ function MolstarControls() {
                         To control the animation, use the button next to the "Model" label in the 3D viewer.
                     </p>
                     <p>
-                        The animation shows the transformation of the AHoJ structure (shown in white) to the query structure (shown with transparency).
+                        The animation shows the transformation of the AHoJ structure to the query structure (shown with transparency).
                         Both the pockets and the ligands are kept for clarity.
                     </p>
                 </div>
