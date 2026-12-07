@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { AHoJResponse, AHoJStructure } from "../types";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AHoJResidueMapping, AHoJResponse, AHoJStructure } from "../types";
 import { usePlugin, useAppContext, useAHoJAnimation, useAHoJStructureLoad } from "../hooks";
 import { focusLigands, focusPocketResidues } from "./MolstarComponent";
 import FocusButtons from "./molstar/FocusButtons";
+import { attrResidueIds, fetchPocketResidueRows, pairMappedResidues, residuesForStructure, AHoJPocketResidueRow } from "../services/ahojPocketResidues";
 import "./AHoJResults.css";
 
 interface AHoJResultsProps {
@@ -31,6 +32,8 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
 
     const [sortField, setSortField] = useState<SortField>("rmsd");
     const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+    const [pocketRows, setPocketRows] = useState<AHoJPocketResidueRow[] | null>(null);
+    const pocketRowsRequest = useRef<Promise<AHoJPocketResidueRow[] | null> | null>(null);
 
     const apoStructures = ahoJJobResult.queries[0]?.found_apo.map(s => ({ ...s, type: "APO" })) || [];
     const holoStructures = ahoJJobResult.queries[0]?.found_holo.map(s => ({ ...s, type: "HOLO" })) || [];
@@ -79,16 +82,42 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
 
     const appearance = { representations: ahojRepresentations, colors: ahojColors };
 
-    const mappedResidueIds = (structure: AHoJStructure) => {
-        const raw = structure.attrs?.mapped_binding_residues;
-        if (typeof raw !== "string") return [];
-        return raw.split(/\s+/).flatMap(token => {
-            const parts = token.split("_");
-            if (parts.length < 3) return [];
-            const seq = parts[parts.length - 1].replace(/\D/g, "");
-            return seq ? [`${parts[0]}_${seq}`] : [];
-        });
+    const query = ahoJJobResult.queries[0];
+
+    const pocketResidueIds = (structure: AHoJStructure, rows: AHoJPocketResidueRow[] | null) => {
+        const mapped: AHoJResidueMapping | undefined = structure.row_id
+            ? query?.residue_mapping?.[structure.row_id]
+            : undefined;
+        if (mapped?.residues?.length) {
+            const chains = mapped.chains?.length ? mapped.chains : structure.chains;
+            return pairMappedResidues(chains, mapped.residues);
+        }
+        if (rows?.length) return residuesForStructure(structure, rows);
+        return attrResidueIds(structure.attrs?.mapped_binding_residues, structure.chains);
     };
+
+    const ensurePocketRows = useCallback(() => {
+        if (query?.residue_mapping && Object.keys(query.residue_mapping).length > 0) return Promise.resolve(null);
+        const zipUrl = typeof query?.result_zip_url === "string" ? query.result_zip_url : "";
+        if (!cryptoBenchResult || !zipUrl) return Promise.resolve(null);
+        if (!pocketRowsRequest.current) {
+            pocketRowsRequest.current = fetchPocketResidueRows(cryptoBenchResult.file_hash, zipUrl)
+                .then(rows => {
+                    setPocketRows(rows);
+                    return rows;
+                })
+                .catch(error => {
+                    console.error("Error loading AHoJ pocket residues:", error);
+                    pocketRowsRequest.current = null;
+                    return null;
+                });
+        }
+        return pocketRowsRequest.current;
+    }, [cryptoBenchResult, query]);
+
+    useEffect(() => {
+        void ensurePocketRows();
+    }, [ensurePocketRows]);
 
     const withStructure = async (structure: AHoJStructure) => {
         if (!cryptoBenchResult) return;
@@ -178,10 +207,12 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                     <td>
                                         <FocusButtons
                                             onPocket={() => {
-                                                void withStructure(s).then(loaded => {
+                                                void (async () => {
+                                                    const rows = pocketRows ?? await ensurePocketRows();
+                                                    const loaded = await withStructure(s);
                                                     if (!loaded) return;
-                                                    focusPocketResidues(plugin, loaded, mappedResidueIds(s), "auth");
-                                                });
+                                                    focusPocketResidues(plugin, loaded, pocketResidueIds(s, rows), "auth");
+                                                })();
                                             }}
                                             onLigand={() => {
                                                 void withStructure(s).then(loaded => {

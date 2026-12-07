@@ -58,6 +58,11 @@ export type MolstarResidue = {
     seqNumber: number;
 };
 
+export type AHoJResidueMapping = {
+    residues: string[];
+    chains: string[];
+};
+
 export type AHoJStructure = {
     pdb_id: string;
     chains: string[];
@@ -68,7 +73,12 @@ export type AHoJStructure = {
     structure_file: string;
     structure_file_url: string;
     target_chains: string[];
+    target_pdb_id?: string;
+    target_poi?: string;
+    pocket?: string;
+    is_alphafold?: boolean;
     uniprot_ids: string[];
+    row_id?: string;
     attrs?: Record<string, unknown>;
 };
 
@@ -80,6 +90,7 @@ export type AHoJResponse = {
         found_apo: AHoJStructure[];
         found_holo: AHoJStructure[];
         found_alphafold: AHoJStructure[];
+        residue_mapping?: Record<string, AHoJResidueMapping>;
         [key: string]: unknown;
     }[];
     result_zip_url: string;
