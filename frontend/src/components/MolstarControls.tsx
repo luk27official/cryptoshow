@@ -69,11 +69,15 @@ function MolstarControls() {
                 {target === "query" && (
                     <div className="molstar-controls-row focus-row">
                         <FocusButtons
+                            pocketTitle="Zoom to the top-scoring pocket. Click again to clear."
                             onPocket={() => {
                                 const query = loadedStructures.find(structure => !structure.ahojStructure);
                                 if (!query || !cryptoBenchResult) return;
-                                const residueIds = cryptoBenchResult.pockets.flatMap(pocket => pocket.residue_ids);
-                                focusPocketResidues(plugin, query, residueIds, residueNumberingFor(cryptoBenchResult.input_structure));
+                                const topPocket = [...cryptoBenchResult.pockets].sort(
+                                    (a, b) => b.average_prediction - a.average_prediction
+                                )[0];
+                                if (!topPocket) return;
+                                focusPocketResidues(plugin, query, topPocket.residue_ids, residueNumberingFor(cryptoBenchResult.input_structure));
                             }}
                             onLigand={() => {
                                 const query = loadedStructures.find(structure => !structure.ahojStructure);
