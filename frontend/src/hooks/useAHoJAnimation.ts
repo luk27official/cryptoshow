@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { Dispatch, SetStateAction, useState, useCallback } from "react";
 import {
     AHoJStructure,
     ComponentAppearance,
@@ -65,7 +65,7 @@ export const useAHoJAnimation = () => {
         cryptoBenchResult: CryptoBenchResult,
         appearance: ComponentAppearance,
         loadedStructures: LoadedStructure[],
-        setLoadedStructures: (structures: LoadedStructure[]) => void
+        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>
     ) => {
         if (loadingStructure) return;
         setLoadingStructure(structure);
@@ -110,21 +110,27 @@ export const useAHoJAnimation = () => {
                     showOneComponentRepresentation(plugin, loadedStructure, "chain", appearance.representations.chain);
                     showOneComponentRepresentation(plugin, loadedStructure, "ligand", appearance.representations.ligand);
 
-                    const keptStructures: LoadedStructure[] = [];
+                    const hiddenRefs = new Set<string>();
+                    const removedRefs = new Set<string>();
                     for (const loaded of loadedStructures) {
                         if (!loaded.ahojStructure) {
                             await setStructureTransparency(plugin, 0.25, loaded.polymerRepresentations, loaded.structure);
                             await setStructureTransparency(plugin, 0.4, loaded.pocketRepresentations, loaded.structure);
-                            keptStructures.push(loaded);
                         } else if (loaded.isTrajectory) {
                             await removeFromStateTree(plugin, loaded.data.ref);
+                            removedRefs.add(loaded.data.ref);
                         } else {
                             if (loaded.isVisible) setLoadedStructureHidden(plugin, loaded, true);
-                            keptStructures.push({ ...loaded, isVisible: false });
+                            hiddenRefs.add(loaded.data.ref);
                         }
                     }
 
-                    setLoadedStructures([...keptStructures, { ...loadedStructure, isTrajectory: true }]);
+                    setLoadedStructures(current => [
+                        ...current
+                            .filter(loaded => !removedRefs.has(loaded.data.ref))
+                            .map(loaded => hiddenRefs.has(loaded.data.ref) ? { ...loaded, isVisible: false } : loaded),
+                        { ...loadedStructure, isTrajectory: true },
+                    ]);
 
                     playAnimation(plugin, 10);
                     resetCamera(plugin);

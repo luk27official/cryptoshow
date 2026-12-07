@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { Dispatch, SetStateAction, useCallback } from "react";
 import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import {
     resetCamera,
@@ -38,22 +38,27 @@ export const useMolstarControls = () => {
     const removeSuperposition = useCallback(async (
         plugin: PluginUIContext,
         loadedStructures: LoadedStructure[],
-        setLoadedStructures: (structures: LoadedStructure[]) => void
+        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>
     ) => {
-        const structurePromises = loadedStructures.map(async (s) => {
-            if (s.structureName.includes("structure")) {
-                await setStructureTransparency(plugin, 1, s.polymerRepresentations, s.structure);
-                await setStructureTransparency(plugin, 1, s.pocketRepresentations, s.structure);
-                return s;
-            } else {
-                removeFromStateTree(plugin, s.data.ref);
-                return null;
+        const removed = new Set<string>();
+        for (const structure of loadedStructures) {
+            if (!structure.ahojStructure) continue;
+            try {
+                await removeFromStateTree(plugin, structure.data.ref);
+                removed.add(structure.data.ref);
+            } catch (error) {
+                console.error("Failed to remove superimposed structure", structure.structureName, error);
             }
-        });
+        }
 
-        const resolvedStructures = await Promise.all(structurePromises);
-        const filteredStructures = resolvedStructures.filter((s): s is LoadedStructure => s !== null);
-        setLoadedStructures(filteredStructures);
+        for (const structure of loadedStructures) {
+            if (structure.ahojStructure) continue;
+            await setStructureTransparency(plugin, 1, structure.polymerRepresentations, structure.structure);
+            await setStructureTransparency(plugin, 1, structure.pocketRepresentations, structure.structure);
+        }
+
+        setLoadedStructures(current => current.filter(structure => !removed.has(structure.data.ref)));
+        resetCamera(plugin);
     }, []);
 
     return {

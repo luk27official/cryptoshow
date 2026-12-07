@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Dispatch, SetStateAction, useCallback, useState } from "react";
 import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { AHoJStructure, ComponentAppearance, CryptoBenchResult, LoadedStructure } from "../types";
 import { getApiUrl } from "../utils";
@@ -35,14 +35,14 @@ export const useAHoJStructureLoad = () => {
         cryptoBenchResult: CryptoBenchResult,
         appearance: ComponentAppearance,
         loadedStructures: LoadedStructure[],
-        setLoadedStructures: (structures: LoadedStructure[]) => void
+        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>
     ): Promise<LoadedStructure | undefined> => {
         const existing = findLoaded(structure, loadedStructures);
         if (existing?.isVisible) return existing;
         if (existing) {
             setLoadedStructureHidden(plugin, existing, false);
             await showLoadedStructureRepresentations(plugin, existing, appearance.representations, appearance.colors);
-            setLoadedStructures(loadedStructures.map(loaded => (
+            setLoadedStructures(current => current.map(loaded => (
                 !loaded.isTrajectory && sameStructure(loaded, structure) ? { ...loaded, isVisible: true } : loaded
             )));
             return existing;
@@ -72,7 +72,10 @@ export const useAHoJStructureLoad = () => {
                 }
             );
             await showLoadedStructureRepresentations(plugin, loaded, appearance.representations, appearance.colors);
-            setLoadedStructures([...loadedStructures, loaded]);
+            setLoadedStructures(current => {
+                if (current.some(existing => !existing.isTrajectory && sameStructure(existing, structure))) return current;
+                return [...current, loaded];
+            });
             return loaded;
         } catch (error) {
             console.error("Error loading AHoJ structure:", error);
@@ -87,12 +90,12 @@ export const useAHoJStructureLoad = () => {
         cryptoBenchResult: CryptoBenchResult,
         appearance: ComponentAppearance,
         loadedStructures: LoadedStructure[],
-        setLoadedStructures: (structures: LoadedStructure[]) => void
+        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>
     ) => {
         const existing = findLoaded(structure, loadedStructures);
         if (existing?.isVisible) {
             setLoadedStructureHidden(plugin, existing, true);
-            setLoadedStructures(loadedStructures.map(loaded => (
+            setLoadedStructures(current => current.map(loaded => (
                 !loaded.isTrajectory && sameStructure(loaded, structure) ? { ...loaded, isVisible: false } : loaded
             )));
             return;
