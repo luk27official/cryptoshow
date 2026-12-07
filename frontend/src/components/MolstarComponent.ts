@@ -422,12 +422,12 @@ export const loadPockets = async (plugin: PluginUIContext, structure: StateObjec
 
     if (pocketId !== null) {
         const pocket = result.pockets[pocketId];
-        createPocketFromJson(plugin, structure, pocket, `Pocket ${pocketId + 1}`, group, getColor(pocket.pocket_id), representations, residueNumberingFor(result.input_structure));
+        createPocketFromJson(plugin, structure, pocket, `Pocket ${pocket.pocket_id}`, group, getColor(pocket.pocket_id), representations, residueNumberingFor(result.input_structure));
     }
 
     else {
-        result.pockets.map((pocket, i) => {
-            createPocketFromJson(plugin, structure, pocket, `Pocket ${i + 1}`, group, getColor(pocket.pocket_id), representations, residueNumberingFor(result.input_structure));
+        result.pockets.map((pocket) => {
+            createPocketFromJson(plugin, structure, pocket, `Pocket ${pocket.pocket_id}`, group, getColor(pocket.pocket_id), representations, residueNumberingFor(result.input_structure));
         });
     }
 
@@ -481,9 +481,16 @@ export const createPocketFromJson = async (plugin: PluginUIContext, structure: S
     const uniqueChains = [...new Set(chains)];
 
     for (const chain of uniqueChains) {
+        const positions = pocket.residue_ids.flatMap(residueId => {
+            const [chainId, seqId] = residueId.split("_");
+            const position = Number(seqId);
+            if (chainId !== chain || Number.isNaN(position)) return [];
+            return [position];
+        });
+        if (positions.length === 0) continue;
         const query = MS.struct.generator.atomGroups({
             "chain-test": MS.core.rel.eq([chainProperty(numbering), chain]),
-            "residue-test": MS.core.set.has([MS.set(...pocket.residue_ids.map((e) => Number(e.split("_")[1]))), seqProperty(numbering)]),
+            "residue-test": MS.core.set.has([MS.set(...positions), seqProperty(numbering)]),
             "group-by": MS.struct.atomProperty.macromolecular.residueKey()
         });
         queries.push(query);
@@ -491,7 +498,7 @@ export const createPocketFromJson = async (plugin: PluginUIContext, structure: S
 
     const union = MS.struct.modifier.union(queries);
 
-    const resSelection = group2.apply(StateTransforms.Model.StructureSelectionFromExpression, { expression: union });
+    const resSelection = group2.apply(StateTransforms.Model.StructureSelectionFromExpression, { expression: union, label: groupName });
 
     const surface = resSelection.apply(StateTransforms.Representation.StructureRepresentation3D, createStructureRepresentationParams(plugin, structure.data, {
         type: "molecular-surface",
