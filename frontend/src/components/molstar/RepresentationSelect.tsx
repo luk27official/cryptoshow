@@ -3,7 +3,7 @@ import "./RepresentationSelect.css";
 import { Representation, RepresentationChange, StructureComponentType, StructureControlTarget, representationOptions } from "../../types";
 
 const componentLabels: Record<StructureComponentType, { representation: string; color: string; }> = {
-    chain: { representation: "Chain representation", color: "Chain color" },
+    chain: { representation: "Protein representation", color: "Protein color" },
     pocket: { representation: "Pocket representation", color: "Pocket color" },
     ligand: { representation: "Ligand representation", color: "Ligand color" },
 };

@@ -1,6 +1,6 @@
 import { getApiUrl } from "../utils";
 import { useEffect, useState } from "react";
-import { loadPockets, initializePlugin, loadStructure, showOneComponentRepresentation } from "../components/MolstarComponent";
+import { loadPockets, initializePlugin, loadStructure, setComponentColor, showOneComponentRepresentation } from "../components/MolstarComponent";
 import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { PluginProvider } from "../providers/PluginProvider";
 import { AppProvider } from "../providers/AppProvider";
@@ -14,8 +14,10 @@ function VisualizationContent() {
     const {
         setLoadedStructures,
         queryRepresentations,
+        queryColors,
         cryptoBenchResult,
-        setCryptoBenchResult
+        setCryptoBenchResult,
+        setHasAhojEnsemble,
     } = useAppContext();
 
     const [plugin, setPlugin] = useState<PluginUIContext | null>(null);
@@ -31,6 +33,7 @@ function VisualizationContent() {
         setCryptoBenchResult(null);
         setTaskFetchError(null);
         setLoadedStructures([]);
+        setHasAhojEnsemble(false);
 
         let cancelled = false;
 
@@ -65,24 +68,37 @@ function VisualizationContent() {
         return () => {
             cancelled = true;
         };
-    }, [taskId, setCryptoBenchResult, setLoadedStructures]);
+    }, [taskId, setCryptoBenchResult, setLoadedStructures, setHasAhojEnsemble]);
 
     useEffect(() => {
         if (cryptoBenchResult && !plugin) {
             const initPlugin = async () => {
                 const pluginInstance = await initializePlugin();
                 setPlugin(pluginInstance);
-                const loaded = await loadStructure(pluginInstance, getApiUrl(`/file/${cryptoBenchResult!.file_hash}/${cryptoBenchResult!.input_structure}`), undefined, undefined, cryptoBenchResult, { chain: queryRepresentations.chain, ligand: queryRepresentations.ligand });
+                const loaded = await loadStructure(
+                    pluginInstance,
+                    getApiUrl(`/file/${cryptoBenchResult!.file_hash}/${cryptoBenchResult!.input_structure}`),
+                    undefined,
+                    undefined,
+                    cryptoBenchResult,
+                    {
+                        chain: queryRepresentations.chain,
+                        ligand: queryRepresentations.ligand,
+                        ligandColor: queryColors.ligand,
+                    }
+                );
                 setLoadedStructures(prevStructures => [...prevStructures, loaded]);
                 showOneComponentRepresentation(pluginInstance, loaded, "chain", queryRepresentations.chain);
                 const pocketReprs = await loadPockets(pluginInstance, loaded.structure, cryptoBenchResult!, null);
                 loaded.pocketRepresentations = pocketReprs;
                 showOneComponentRepresentation(pluginInstance, loaded, "pocket", queryRepresentations.pocket);
+                await setComponentColor(pluginInstance, loaded, "pocket", queryColors.pocket);
                 showOneComponentRepresentation(pluginInstance, loaded, "ligand", queryRepresentations.ligand);
+                await setComponentColor(pluginInstance, loaded, "ligand", queryColors.ligand);
             };
             initPlugin();
         }
-    }, [cryptoBenchResult, plugin, queryRepresentations, setLoadedStructures]);
+    }, [cryptoBenchResult, plugin, queryRepresentations, queryColors, setLoadedStructures]);
 
     if (!taskId) {
         return (

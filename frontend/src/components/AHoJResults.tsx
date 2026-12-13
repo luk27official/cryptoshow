@@ -1,9 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AHoJResidueMapping, AHoJResponse, AHoJStructure } from "../types";
 import { usePlugin, useAppContext, useAHoJAnimation, useAHoJStructureLoad } from "../hooks";
-import { focusLigands, focusPocketResidues } from "./MolstarComponent";
+import {
+    focusLigands,
+    focusPocketResidues,
+    loadPocketFromResidueIds,
+    resetCamera,
+    setComponentColor,
+    showOneComponentRepresentation,
+} from "./MolstarComponent";
 import FocusButtons from "./molstar/FocusButtons";
 import { attrResidueIds, fetchPocketResidueRows, pairMappedResidues, residuesForStructure, AHoJPocketResidueRow } from "../services/ahojPocketResidues";
+import { LoadedStructure } from "../types";
 import "./AHoJResults.css";
 
 interface AHoJResultsProps {
@@ -25,7 +33,9 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
 
     const {
         loadingStructure,
+        playingStructure,
         handlePlayAnimation,
+        handleStopAnimation,
         checkStructureEquivalence
     } = useAHoJAnimation();
     const { loadingKey, structureKey, findLoaded, toggleStructure, showStructure } = useAHoJStructureLoad();
@@ -119,21 +129,86 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
         void ensurePocketRows();
     }, [ensurePocketRows]);
 
-    const withStructure = async (structure: AHoJStructure) => {
-        if (!cryptoBenchResult) return;
-        return showStructure(structure, plugin, cryptoBenchResult, appearance, loadedStructures, setLoadedStructures);
+    const ensureAhojPockets = async (loaded: LoadedStructure, structure: AHoJStructure) => {
+        if (loaded.pocketRepresentations.length === 0) {
+            const rows = pocketRows ?? await ensurePocketRows();
+            const residueIds = pocketResidueIds(structure, rows);
+            if (residueIds.length === 0) return loaded;
+            loaded.pocketRepresentations = await loadPocketFromResidueIds(
+                plugin,
+                loaded.structure,
+                residueIds,
+                "auth",
+                ahojColors.pocket
+            );
+            setLoadedStructures(current => current.map(entry => (
+                entry.data.ref === loaded.data.ref
+                    ? { ...entry, pocketRepresentations: loaded.pocketRepresentations }
+                    : entry
+            )));
+        }
+        await showOneComponentRepresentation(plugin, loaded, "pocket", ahojRepresentations.pocket);
+        await setComponentColor(plugin, loaded, "pocket", ahojColors.pocket);
+        return loaded;
     };
 
-    const onPlayAnimation = (structure: AHoJStructure & { type: string; }) => {
+    const withStructure = async (structure: AHoJStructure) => {
         if (!cryptoBenchResult) return;
+        const loaded = await showStructure(structure, plugin, cryptoBenchResult, appearance, loadedStructures, setLoadedStructures);
+        if (!loaded) return;
+        return ensureAhojPockets(loaded, structure);
+    };
+
+    /** Prefer the visible animation trajectory over the hidden original while playing. */
+    const withFocusStructure = async (structure: AHoJStructure) => {
+        if (playingStructure && checkStructureEquivalence(playingStructure, structure)) {
+            const trajectory = loadedStructures.find(loaded =>
+                loaded.isTrajectory
+                && loaded.ahojStructure
+                && checkStructureEquivalence(loaded.ahojStructure, structure)
+            );
+            if (trajectory) return trajectory;
+        }
+        return withStructure(structure);
+    };
+
+    const stopAnimationPlayback = async () => {
+        await handleStopAnimation(plugin, appearance, loadedStructures, setLoadedStructures);
+    };
+
+    const onPlayAnimation = async (structure: AHoJStructure & { type: string; }) => {
+        if (!cryptoBenchResult) return;
+        if (playingStructure && checkStructureEquivalence(playingStructure, structure)) {
+            await stopAnimationPlayback();
+            return;
+        }
+        if (playingStructure) {
+            await stopAnimationPlayback();
+        }
+        const rows = pocketRows ?? await ensurePocketRows();
         handlePlayAnimation(
             structure,
             plugin,
             cryptoBenchResult,
             { representations: ahojRepresentations, colors: ahojColors },
             loadedStructures,
-            setLoadedStructures
+            setLoadedStructures,
+            pocketResidueIds(structure, rows)
         );
+    };
+
+    const onToggleStructure = async (structure: AHoJStructure) => {
+        if (!cryptoBenchResult) return;
+        if (playingStructure && checkStructureEquivalence(playingStructure, structure)) {
+            await stopAnimationPlayback();
+        }
+        const existing = findLoaded(structure, loadedStructures);
+        if (existing?.isVisible) {
+            await toggleStructure(structure, plugin, cryptoBenchResult, appearance, loadedStructures, setLoadedStructures);
+            return;
+        }
+        const loaded = await withStructure(structure);
+        if (loaded) resetCamera(plugin);
     };
 
     const renderSortIndicator = (field: SortField) => {
@@ -176,6 +251,8 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                             {sortedStructures.map((s, index) => {
                                 const loaded = findLoaded(s, loadedStructures);
                                 const isLoading = loadingKey === structureKey(s);
+                                const isPlaying = checkStructureEquivalence(playingStructure, s);
+                                const isPreparing = checkStructureEquivalence(loadingStructure, s);
                                 return (
                                 <tr key={`${s.pdb_id}_${s.structure_file}_${s.target_chains.join(",")}_${s.chains.join(",")}_${s.type}_${index}`}>
                                     <td>
@@ -209,13 +286,18 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                             onPocket={() => {
                                                 void (async () => {
                                                     const rows = pocketRows ?? await ensurePocketRows();
-                                                    const loaded = await withStructure(s);
+                                                    const loaded = await withFocusStructure(s);
                                                     if (!loaded) return;
-                                                    focusPocketResidues(plugin, loaded, pocketResidueIds(s, rows), "auth");
+                                                    focusPocketResidues(
+                                                        plugin,
+                                                        loaded,
+                                                        pocketResidueIds(s, rows),
+                                                        "auth"
+                                                    );
                                                 })();
                                             }}
                                             onLigand={() => {
-                                                void withStructure(s).then(loaded => {
+                                                void withFocusStructure(s).then(loaded => {
                                                     if (!loaded) return;
                                                     focusLigands(plugin, loaded, s.ligands);
                                                 });
@@ -226,8 +308,7 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                         <button
                                             className={`load-structure-button ${loaded?.isVisible ? "loaded" : ""}`}
                                             onClick={() => {
-                                                if (!cryptoBenchResult) return;
-                                                toggleStructure(s, plugin, cryptoBenchResult, appearance, loadedStructures, setLoadedStructures);
+                                                void onToggleStructure(s);
                                             }}
                                             disabled={isLoading || !s.structure_file_url}
                                         >
@@ -235,13 +316,17 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                         </button>
                                     </td>
                                     <td>
-                                        <button
-                                            className="load-structure-button"
-                                            onClick={() => onPlayAnimation(s)}
-                                            disabled={checkStructureEquivalence(loadingStructure, s)}
-                                        >
-                                            {loadingStructure && checkStructureEquivalence(loadingStructure, s) ? "Loading..." : "Play"}
-                                        </button>
+                                        {(loaded?.isVisible || isPlaying || isPreparing) && (
+                                            <button
+                                                className={`load-structure-button${isPlaying ? " stop" : ""}`}
+                                                onClick={() => {
+                                                    void onPlayAnimation(s);
+                                                }}
+                                                disabled={isPreparing}
+                                            >
+                                                {isPreparing ? "Loading..." : isPlaying ? "Stop" : "Play"}
+                                            </button>
+                                        )}
                                     </td>
                                 </tr>
                                 );

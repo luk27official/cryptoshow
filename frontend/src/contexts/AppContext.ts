@@ -15,6 +15,8 @@ export interface AppContextType {
     setAhojColors: React.Dispatch<React.SetStateAction<Record<StructureComponentType, string>>>;
     cryptoBenchResult: CryptoBenchResult | null;
     setCryptoBenchResult: React.Dispatch<React.SetStateAction<CryptoBenchResult | null>>;
+    hasAhojEnsemble: boolean;
+    setHasAhojEnsemble: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);

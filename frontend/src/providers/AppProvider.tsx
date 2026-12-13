@@ -13,6 +13,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     const [ahojRepresentations, setAhojRepresentations] = useState(defaultComponentRepresentations);
     const [ahojColors, setAhojColors] = useState(defaultAhojColors);
     const [cryptoBenchResult, setCryptoBenchResult] = useState<CryptoBenchResult | null>(null);
+    const [hasAhojEnsemble, setHasAhojEnsemble] = useState(false);
 
     const value = {
         loadedStructures,
@@ -27,6 +28,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         setAhojColors,
         cryptoBenchResult,
         setCryptoBenchResult,
+        hasAhojEnsemble,
+        setHasAhojEnsemble,
     };
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

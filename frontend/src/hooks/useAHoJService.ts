@@ -25,9 +25,9 @@ export const useAHoJService = () => {
         }
     }, []);
 
-    const getJobStatus = useCallback(async (taskHash: string, ahojJobId: string): Promise<AHoJResponse | null> => {
+    const getJobResult = useCallback(async (taskHash: string, ahojJobId: string): Promise<AHoJResponse | null> => {
         try {
-            const response = await fetch(getApiUrl(`/proxy/ahoj/${taskHash}/api/job/${ahojJobId}`));
+            const response = await fetch(getApiUrl(`/proxy/ahoj/${taskHash}/api/ahoj/job/${ahojJobId}`));
 
             if (!response.ok) {
                 throw new Error(`HTTP error! Status: ${response.status}`);
@@ -35,26 +35,37 @@ export const useAHoJService = () => {
 
             return await response.json();
         } catch (error) {
-            console.error("Error fetching AHoJ job status:", error);
+            console.error("Error fetching AHoJ job result:", error);
             return null;
         }
     }, []);
 
+    const isJobDone = useCallback(async (taskHash: string, ahojJobId: string): Promise<boolean> => {
+        const response = await fetch(getApiUrl(`/proxy/ahoj/${taskHash}/api/ahoj/job/${ahojJobId}/status`));
+        const status = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            const detail = status?.detail || status?.error || `HTTP ${response.status}`;
+            throw new Error(`AHoJ job status failed for ${ahojJobId}: ${detail}`);
+        }
+        if (!status || typeof status.done !== "boolean") {
+            throw new Error(`AHoJ job status missing for ${ahojJobId}`);
+        }
+        return status.done;
+    }, []);
+
     const pollJobStatus = useCallback(async (taskHash: string, jobId: string, interval: number = 5000): Promise<AHoJResponse> => {
-        return new Promise((resolve) => {
-            const intervalId = setInterval(async () => {
-                const status = await getJobStatus(taskHash, jobId);
-                if (status) {
-                    if (status.done) {
-                        clearInterval(intervalId);
-                        resolve(status);
-                    }
-                } else {
-                    console.error("Failed to fetch AHoJ job status, jobId:", jobId);
+        while (true) {
+            if (await isJobDone(taskHash, jobId)) {
+                const result = await getJobResult(taskHash, jobId);
+                if (result) {
+                    return result;
                 }
-            }, interval);
-        });
-    }, [getJobStatus]);
+                throw new Error(`Failed to fetch AHoJ job result, jobId: ${jobId}`);
+            }
+            await new Promise(resolve => setTimeout(resolve, interval));
+        }
+    }, [getJobResult, isJobDone]);
 
     const createTrajectoryWebSocket = useCallback((animationTaskId: string): WebSocket => {
         return new WebSocket(
@@ -64,7 +75,7 @@ export const useAHoJService = () => {
 
     return {
         submitJob,
-        getJobStatus,
+        getJobResult,
         pollJobStatus,
         createTrajectoryWebSocket
     };

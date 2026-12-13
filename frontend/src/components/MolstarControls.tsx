@@ -21,6 +21,7 @@ function MolstarControls() {
         ahojColors,
         setAhojColors,
         cryptoBenchResult,
+        hasAhojEnsemble,
     } = useAppContext();
 
     const {
@@ -106,7 +107,7 @@ function MolstarControls() {
     return (
         <div className="molstar-controls-container">
             {renderGroup("query", "Query structure")}
-            {renderGroup("ahoj", "AHoJ structures")}
+            {hasAhojEnsemble && renderGroup("ahoj", "AHoJ structures")}
             <div className="molstar-controls-row molstar-controls-actions">
                 <div className="molstar-control-button-container">
                     <button className="molstar-control-button" onClick={handleResetCamera}>Reset camera</button>
@@ -114,7 +115,7 @@ function MolstarControls() {
 
                 {multipleStructuresLoaded && (
                     <div className="molstar-control-button-container">
-                        <button className="molstar-control-button" onClick={handleRemoveSuperposition}>Remove superposition</button>
+                        <button className="molstar-control-button" onClick={handleRemoveSuperposition}>Unload structures</button>
                     </div>
                 )}
             </div>

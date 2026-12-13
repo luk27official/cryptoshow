@@ -118,9 +118,9 @@ export type ComponentAppearance = {
 };
 
 export const defaultComponentRepresentations: Record<StructureComponentType, Representation> = {
-    chain: "cartoon",
-    pocket: "backbone",
-    ligand: "ball-and-stick",
+    chain: "backbone",
+    pocket: "ball-and-stick",
+    ligand: "molecular-surface",
 };
 
 export const defaultQueryColors: Record<StructureComponentType, string> = {

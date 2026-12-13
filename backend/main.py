@@ -33,6 +33,7 @@ app.add_middleware(
         "http://localhost",
         "https://localhost",
         "https://apoholo.cz",
+        "https://next.apoholo.cz",
         "http://cryptoshow.ksi.projekty.ms.mff.cuni.cz",
         "https://cryptoshow.ksi.projekty.ms.mff.cuni.cz",
         "http://cryptoshow.cz",
@@ -42,6 +43,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+AHOJ_BASE_URL = "https://next.apoholo.cz"
 
 Instrumentator().instrument(app).expose(app, include_in_schema=False)
 
@@ -395,22 +398,22 @@ async def proxy_ahoj_calcluate(
     request: ProxyRequest = Body(
         ...,
         example={"job_name": "CryptoShow 2SRC A LYS 123", "queries": "2SRC A LYS 123", "options": {}},
-        description="The request data to be sent to apoholo.cz/api/job",
+        description="The request data to be sent to next.apoholo.cz/api/ahoj/job",
     )
 ):
-    """Proxy POST request to apoholo.cz/api/job endpoint (for job posting).
+    """Proxy POST request to next.apoholo.cz/api/ahoj/job (catalog job with query-run reuse).
 
     Args:
         request (ProxyRequest): The request body containing the job data.
     """
 
-    url = "https://apoholo.cz/api/job"
+    url = f"{AHOJ_BASE_URL}/api/ahoj/job"
     try:
         async with httpx.AsyncClient(verify=True) as client:
             response = await client.post(url, json=request.model_dump())
-            return response.json()
+            return JSONResponse(status_code=response.status_code, content=response.json())
     except Exception as e:
-        logger.error(f"Error proxying request to apoholo.cz: {str(e)}")
+        logger.error(f"Error proxying request to next.apoholo.cz: {str(e)}")
         return JSONResponse(status_code=500, content={"error": f"Failed to proxy request: {str(e)}"})
 
 
@@ -419,16 +422,16 @@ async def proxy_ahoj_get(
     task_hash: str = Path(
         ..., example="123e4567-e89b-12d3-a456-123123123000", description="The task hash to get the file for"
     ),
-    path: str = Path(..., example="api/results/structure.pdb", description="The path to the file on apoholo.cz"),
+    path: str = Path(..., example="api/results/structure.pdb", description="The path to the file on next.apoholo.cz"),
 ):
-    """Proxy GET request to apoholo.cz/<path> endpoint.
+    """Proxy GET request to next.apoholo.cz/<path> endpoint.
 
     Args:
         task_hash (str): The task hash to get the file for.
-        path (str): The path to the file on apoholo.cz.
+        path (str): The path to the file on next.apoholo.cz.
     """
 
-    url = f"https://apoholo.cz/{path}"
+    url = f"{AHOJ_BASE_URL}/{path}"
 
     if ".." in task_hash or ".." in path:
         return JSONResponse(status_code=403, content={"error": "Nice try, but no."})
@@ -437,25 +440,31 @@ async def proxy_ahoj_get(
         async with httpx.AsyncClient(verify=True) as client:
             response = await client.get(url)
 
-            if response.headers.get("Content-Type") == "application/json":
-                return JSONResponse(content=response.json())
+            content_type = response.headers.get("Content-Type", "")
+            if "application/json" in content_type:
+                return JSONResponse(status_code=response.status_code, content=response.json())
 
-            else:
-                file_name = path.split("/")[-1]
-                file_path = os.path.join(JOBS_BASE_PATH, task_hash, file_name)
-
-                os.makedirs(os.path.dirname(file_path), exist_ok=True)  # this should already exist, but just in case
-                with open(file_path, "wb") as f:
-                    f.write(response.content)
-
+            if response.status_code >= 400:
                 return JSONResponse(
-                    content={
-                        "file_path": file_path,
-                        "file_name": file_name,
-                        "message": "File downloaded successfully.",
-                    }
+                    status_code=response.status_code,
+                    content={"error": f"Upstream request failed with status {response.status_code}"},
                 )
 
+            file_name = path.split("/")[-1]
+            file_path = os.path.join(JOBS_BASE_PATH, task_hash, file_name)
+
+            os.makedirs(os.path.dirname(file_path), exist_ok=True)  # this should already exist, but just in case
+            with open(file_path, "wb") as f:
+                f.write(response.content)
+
+            return JSONResponse(
+                content={
+                    "file_path": file_path,
+                    "file_name": file_name,
+                    "message": "File downloaded successfully.",
+                }
+            )
+
     except Exception as e:
-        logger.error(f"Error proxying request to apoholo.cz: {str(e)}")
+        logger.error(f"Error proxying request to next.apoholo.cz: {str(e)}")
         return JSONResponse(status_code=500, content={"error": f"Failed to proxy request: {str(e)}"})

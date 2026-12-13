@@ -253,7 +253,9 @@ export const loadStructure = async (plugin: PluginUIContext, structureUrl: strin
         await overPaintStructureWithPrediction(plugin, representations, prediction);
     }
 
-    const ligandRepresentations = await createLigandRepresentations(plugin, structure, !structureNameShort, shown?.ligand, shown?.ligandColor);
+    // Always create ligand surface too: animation/aligned loads set structureNameShort and
+    // used to skip it, which hid ligands when the default ligand representation is surface.
+    const ligandRepresentations = await createLigandRepresentations(plugin, structure, true, shown?.ligand, shown?.ligandColor);
 
     const loadedStucture: LoadedStructure = {
         structure: structure,
@@ -540,6 +542,43 @@ export const createPocketFromJson = async (plugin: PluginUIContext, structure: S
 };
 
 /**
+ * Creates pocket representations for an AHoJ structure from residue ids (chain_seq).
+ * Mirrors query-pocket reps so AHoJ pocket controls can toggle the same types.
+ */
+export const loadPocketFromResidueIds = async (
+    plugin: PluginUIContext,
+    structure: StateObjectSelector,
+    residueIds: string[],
+    numbering: ResidueNumbering,
+    colorHex: string,
+    label = "Pocket"
+): Promise<RepresentationWithRef[]> => {
+    if (residueIds.length === 0) return [];
+
+    const builder = plugin.state.data.build();
+    const group = builder.to(structure).apply(StateTransforms.Misc.CreateGroup, { label: "Pockets" });
+    const representations: RepresentationWithRef[] = [];
+    const pocket: Pocket = {
+        pocket_id: 0,
+        residue_ids: residueIds,
+        prediction: [],
+        average_prediction: 0,
+    };
+    createPocketFromJson(
+        plugin,
+        structure,
+        pocket,
+        label,
+        group,
+        Color.fromHexStyle(colorHex),
+        representations,
+        numbering
+    );
+    await builder.commit();
+    return representations;
+};
+
+/**
  * Gets the selection from the chain ID and auth IDs for specified residues.
  * @param plugin Mol* plugin instance
  * @param chainId Chain ID
@@ -673,6 +712,14 @@ export const playAnimation = (plugin: PluginUIContext, fps: number) => {
         duration: { name: "computed", params: { targetFps: fps } },
         mode: { name: "loop", params: { direction: "forward" } }
     });
+};
+
+/**
+ * Stops the current Mol* animation, if any.
+ * @param plugin Mol* plugin instance
+ */
+export const stopAnimation = (plugin: PluginUIContext) => {
+    void plugin.managers.animation.stop();
 };
 
 /**

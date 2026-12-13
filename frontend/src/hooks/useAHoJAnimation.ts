@@ -9,11 +9,15 @@ import {
 import { useAHoJService } from "./useAHoJService";
 import {
     loadStructure,
+    loadPocketFromResidueIds,
     playAnimation,
+    stopAnimation,
     showOneComponentRepresentation,
+    setComponentColor,
     resetCamera,
     setStructureTransparency,
     setLoadedStructureHidden,
+    showLoadedStructureRepresentations,
     removeFromStateTree
 } from "../components/MolstarComponent";
 import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
@@ -21,6 +25,7 @@ import { getApiUrl } from "../utils";
 
 export const useAHoJAnimation = () => {
     const [loadingStructure, setLoadingStructure] = useState<AHoJStructure | undefined>(undefined);
+    const [playingStructure, setPlayingStructure] = useState<AHoJStructure | undefined>(undefined);
     const { createTrajectoryWebSocket } = useAHoJService();
 
     const checkStructureEquivalence = useCallback((struct1: AHoJStructure | undefined, struct2: AHoJStructure): boolean => {
@@ -37,6 +42,7 @@ export const useAHoJAnimation = () => {
     ): boolean => {
         return loadedStructures.some(loaded =>
             loaded.ahojStructure &&
+            !loaded.isTrajectory &&
             checkStructureEquivalence(loaded.ahojStructure, structure)
         );
     }, [checkStructureEquivalence]);
@@ -59,13 +65,65 @@ export const useAHoJAnimation = () => {
         }
     }, []);
 
+    const restoreAfterAnimation = useCallback(async (
+        plugin: PluginUIContext,
+        appearance: ComponentAppearance,
+        loadedStructures: LoadedStructure[],
+        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>
+    ) => {
+        stopAnimation(plugin);
+
+        const removedRefs = new Set<string>();
+        for (const loaded of loadedStructures) {
+            if (loaded.isTrajectory) {
+                try {
+                    await removeFromStateTree(plugin, loaded.data.ref);
+                } catch (error) {
+                    console.error("Failed to remove trajectory structure", error);
+                }
+                removedRefs.add(loaded.data.ref);
+                continue;
+            }
+
+            if (!loaded.ahojStructure) {
+                await setStructureTransparency(plugin, 1, loaded.polymerRepresentations, loaded.structure);
+                await setStructureTransparency(plugin, 1, loaded.pocketRepresentations, loaded.structure);
+                continue;
+            }
+
+            if (loaded.isVisible) {
+                setLoadedStructureHidden(plugin, loaded, false);
+                await showLoadedStructureRepresentations(
+                    plugin,
+                    loaded,
+                    appearance.representations,
+                    appearance.colors
+                );
+            }
+        }
+
+        setLoadedStructures(current => current.filter(loaded => !removedRefs.has(loaded.data.ref)));
+        setPlayingStructure(undefined);
+        resetCamera(plugin);
+    }, []);
+
+    const handleStopAnimation = useCallback(async (
+        plugin: PluginUIContext,
+        appearance: ComponentAppearance,
+        loadedStructures: LoadedStructure[],
+        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>
+    ) => {
+        await restoreAfterAnimation(plugin, appearance, loadedStructures, setLoadedStructures);
+    }, [restoreAfterAnimation]);
+
     const handlePlayAnimation = useCallback(async (
         structure: AHoJStructure & { type: string; },
         plugin: PluginUIContext,
         cryptoBenchResult: CryptoBenchResult,
         appearance: ComponentAppearance,
         loadedStructures: LoadedStructure[],
-        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>
+        setLoadedStructures: Dispatch<SetStateAction<LoadedStructure[]>>,
+        pocketResidueIds: string[] = []
     ) => {
         if (loadingStructure) return;
         setLoadingStructure(structure);
@@ -107,10 +165,23 @@ export const useAHoJAnimation = () => {
                         }
                     );
 
-                    showOneComponentRepresentation(plugin, loadedStructure, "chain", appearance.representations.chain);
-                    showOneComponentRepresentation(plugin, loadedStructure, "ligand", appearance.representations.ligand);
+                    if (pocketResidueIds.length > 0) {
+                        loadedStructure.pocketRepresentations = await loadPocketFromResidueIds(
+                            plugin,
+                            loadedStructure.structure,
+                            pocketResidueIds,
+                            "auth",
+                            appearance.colors.pocket
+                        );
+                    }
 
-                    const hiddenRefs = new Set<string>();
+                    await showOneComponentRepresentation(plugin, loadedStructure, "chain", appearance.representations.chain);
+                    await showOneComponentRepresentation(plugin, loadedStructure, "pocket", appearance.representations.pocket);
+                    await showOneComponentRepresentation(plugin, loadedStructure, "ligand", appearance.representations.ligand);
+                    if (loadedStructure.pocketRepresentations.length > 0) {
+                        await setComponentColor(plugin, loadedStructure, "pocket", appearance.colors.pocket);
+                    }
+
                     const removedRefs = new Set<string>();
                     for (const loaded of loadedStructures) {
                         if (!loaded.ahojStructure) {
@@ -119,21 +190,20 @@ export const useAHoJAnimation = () => {
                         } else if (loaded.isTrajectory) {
                             await removeFromStateTree(plugin, loaded.data.ref);
                             removedRefs.add(loaded.data.ref);
-                        } else {
-                            if (loaded.isVisible) setLoadedStructureHidden(plugin, loaded, true);
-                            hiddenRefs.add(loaded.data.ref);
+                        } else if (loaded.isVisible) {
+                            // Hide in Mol* only — keep isVisible so Unload stays available.
+                            setLoadedStructureHidden(plugin, loaded, true);
                         }
                     }
 
                     setLoadedStructures(current => [
-                        ...current
-                            .filter(loaded => !removedRefs.has(loaded.data.ref))
-                            .map(loaded => hiddenRefs.has(loaded.data.ref) ? { ...loaded, isVisible: false } : loaded),
+                        ...current.filter(loaded => !removedRefs.has(loaded.data.ref)),
                         { ...loadedStructure, isTrajectory: true },
                     ]);
 
                     playAnimation(plugin, 10);
                     resetCamera(plugin);
+                    setPlayingStructure(structure);
                     setLoadingStructure(undefined);
                 } else if (data.status === "FAILURE") {
                     console.error("Animation task failed:", data.result || "Unknown error");
@@ -149,7 +219,9 @@ export const useAHoJAnimation = () => {
 
     return {
         loadingStructure,
+        playingStructure,
         handlePlayAnimation,
+        handleStopAnimation,
         checkStructureEquivalence,
         checkStructureInLoadedStructures
     };
