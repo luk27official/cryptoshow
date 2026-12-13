@@ -6,7 +6,7 @@ import ResultTableRow from "./ResultTableRow";
 import "./ResultTable.css";
 
 function ResultTable() {
-    const { cryptoBenchResult } = useAppContext();
+    const { cryptoBenchResult, setHasAhojEnsemble } = useAppContext();
     const plugin = usePlugin();
     const { submitJob, pollJobStatus } = useAHoJService();
     const { getAHoJJobConfiguration } = useAHoJConfiguration();
@@ -19,18 +19,34 @@ function ResultTable() {
     );
 
     const handleClick = async (pocket: Pocket, idx: number) => {
-        const config = getAHoJJobConfiguration(pocket, plugin, cryptoBenchResult!.structure_name);
+        const config = getAHoJJobConfiguration(pocket, plugin, cryptoBenchResult!.structure_name, cryptoBenchResult!.input_structure);
         const postData = await submitJob(config);
 
-        if (postData) {
-            const newJobIds = [...ahoJJobIds];
-            newJobIds[idx] = postData.job_id;
-            setAHoJJobIds(newJobIds);
+        if (!postData?.job_id) {
+            return;
+        }
 
+        setAHoJJobIds(current => {
+            const next = [...current];
+            next[idx] = postData.job_id;
+            return next;
+        });
+
+        try {
             const jobResult = await pollJobStatus(cryptoBenchResult!.file_hash, postData.job_id);
-            const newJobResults = [...ahojJobResults];
-            newJobResults[idx] = jobResult;
-            setAHoJJobResults(newJobResults);
+            setAHoJJobResults(current => {
+                const next = [...current];
+                next[idx] = jobResult;
+                return next;
+            });
+            setHasAhojEnsemble(true);
+        } catch (error) {
+            console.error("AHoJ job failed:", error);
+            setAHoJJobIds(current => {
+                const next = [...current];
+                next[idx] = null;
+                return next;
+            });
         }
     };
 

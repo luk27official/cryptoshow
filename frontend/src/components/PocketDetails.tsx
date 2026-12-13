@@ -31,7 +31,7 @@ const PocketDetails = ({ pocket }: PocketDetailsProps) => {
         <div className="pocket-details">
             <div className="pocket-info">
                 <div className="prediction-values">
-                    <span className="info-label">Predictions:</span>
+                    <span className="info-label">Residue-level scores:</span>
                     <span className="info-value">{predictionString}</span>
                 </div>
                 <div className="residue-ids">

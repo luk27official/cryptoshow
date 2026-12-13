@@ -6,6 +6,23 @@
     margin: 0.75rem 0.625rem;
 }
 
+.molstar-controls-section + .molstar-controls-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.focus-row {
+    justify-content: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.molstar-controls-heading {
+    margin: 0 0 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
 .molstar-controls-row {
     display: flex;
     flex-wrap: wrap;
@@ -14,31 +31,8 @@
     justify-content: center;
 }
 
-.molstar-control-group {
-    display: flex;
-    flex-direction: column;
-    min-width: 12.5rem;
-}
-
-.molstar-control-label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    margin-bottom: 0.375rem;
-}
-
-.molstar-control-select {
-    padding: 0.5rem 0.75rem;
-    border: 0.0625rem solid #ddd;
-    border-radius: 0.375rem;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    outline: none;
-}
-
-.molstar-control-select:focus {
-    border-color: #4285f4;
-    box-shadow: 0 0 0 0.125rem rgba(66, 133, 244, 0.25);
+.molstar-controls-actions {
+    margin-top: 1.25rem;
 }
 
 .molstar-control-button-container {
@@ -72,9 +66,5 @@
         flex-direction: column;
         align-items: flex-start;
         gap: 1rem;
-    }
-
-    .molstar-control-group {
-        width: 100%;
     }
 }

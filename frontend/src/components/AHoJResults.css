@@ -79,6 +79,15 @@
     color: white;
 }
 
+.ahoj-results-table .load-structure-button.stop {
+    background-color: #c0392b;
+    color: white;
+}
+
+.ahoj-results-table .load-structure-button.stop:hover:not(:disabled) {
+    background-color: #a93226;
+}
+
 .no-results {
     color: var(--text-muted);
     font-style: italic;

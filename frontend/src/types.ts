@@ -58,6 +58,11 @@ export type MolstarResidue = {
     seqNumber: number;
 };
 
+export type AHoJResidueMapping = {
+    residues: string[];
+    chains: string[];
+};
+
 export type AHoJStructure = {
     pdb_id: string;
     chains: string[];
@@ -68,7 +73,13 @@ export type AHoJStructure = {
     structure_file: string;
     structure_file_url: string;
     target_chains: string[];
+    target_pdb_id?: string;
+    target_poi?: string;
+    pocket?: string;
+    is_alphafold?: boolean;
     uniprot_ids: string[];
+    row_id?: string;
+    attrs?: Record<string, unknown>;
 };
 
 export type AHoJResponse = {
@@ -79,32 +90,61 @@ export type AHoJResponse = {
         found_apo: AHoJStructure[];
         found_holo: AHoJStructure[];
         found_alphafold: AHoJStructure[];
+        residue_mapping?: Record<string, AHoJResidueMapping>;
         [key: string]: unknown;
     }[];
     result_zip_url: string;
     [key: string]: unknown;
 };
 
-export type PolymerRepresentationType = "cartoon" | "ball-and-stick" | "molecular-surface" | "backbone";
+export type StructureComponentType = "pocket" | "chain" | "ligand";
 
-export type PocketRepresentationType = "cartoon" | "ball-and-stick" | "molecular-surface" | "none";
+export type StructureControlTarget = "query" | "ahoj";
 
-export const PolymerRepresentationValues: Record<string, PolymerRepresentationType> = {
-    Cartoon: "cartoon",
-    BallAndStick: "ball-and-stick",
-    MolecularSurface: "molecular-surface",
-    Backbone: "backbone"
-} as const;
+export type Representation = "cartoon" | "ball-and-stick" | "molecular-surface" | "backbone" | "none";
 
-export const PocketRepresentationValues: Record<string, PocketRepresentationType> = {
-    Cartoon: "cartoon",
-    BallAndStick: "ball-and-stick",
-    MolecularSurface: "molecular-surface",
-    None: "none"
-} as const;
+export interface RepresentationChange {
+    target: StructureControlTarget;
+    structureComponentType: StructureComponentType;
+    representationChanged: boolean;
+    colorChanged: boolean;
+    color: string;
+    representation: Representation;
+}
 
-export type RepresentationWithRef<T extends PolymerRepresentationType | PocketRepresentationType> = {
-    type: T;
+export type ComponentAppearance = {
+    representations: Record<StructureComponentType, Representation>;
+    colors: Record<StructureComponentType, string>;
+};
+
+export const defaultComponentRepresentations: Record<StructureComponentType, Representation> = {
+    chain: "backbone",
+    pocket: "ball-and-stick",
+    ligand: "molecular-surface",
+};
+
+export const defaultQueryColors: Record<StructureComponentType, string> = {
+    chain: "#ffffff",
+    pocket: "#1abc9c",
+    ligand: "#e74c3c",
+};
+
+export const defaultAhojColors: Record<StructureComponentType, string> = {
+    chain: "#3498db",
+    pocket: "#9b59b6",
+    ligand: "#e67e22",
+};
+
+export const representationOptions: { value: Representation; label: string; }[] = [
+    { value: "cartoon", label: "Cartoon" },
+    { value: "ball-and-stick", label: "Ball and Stick" },
+    { value: "molecular-surface", label: "Surface" },
+    { value: "backbone", label: "Backbone" },
+    { value: "none", label: "None" },
+];
+
+export type RepresentationWithRef = {
+    type: Representation;
     object: StateObjectSelector;
     transparentObjectRef?: string;
     overPaintRef?: string;
@@ -114,10 +154,13 @@ export type RepresentationWithRef<T extends PolymerRepresentationType | PocketRe
 export type LoadedStructure = {
     structure: StateObjectSelector;
     data: StateObjectSelector;
-    polymerRepresentations: RepresentationWithRef<PolymerRepresentationType>[];
-    pocketRepresentations: RepresentationWithRef<PocketRepresentationType>[];
+    polymerRepresentations: RepresentationWithRef[];
+    pocketRepresentations: RepresentationWithRef[];
+    ligandRepresentations: RepresentationWithRef[];
     structureUrl: string;
     structureName: string;
+    isVisible: boolean;
+    isTrajectory?: boolean;
     ahojStructure?: AHoJStructure;
 };
 

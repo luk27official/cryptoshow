@@ -1,5 +1,5 @@
 import React, { useState, ReactNode } from "react";
-import { LoadedStructure, PolymerRepresentationType, PocketRepresentationType, CryptoBenchResult } from "../types";
+import { LoadedStructure, CryptoBenchResult, defaultAhojColors, defaultComponentRepresentations, defaultQueryColors } from "../types";
 import AppContext from "../contexts/AppContext";
 
 interface AppProviderProps {
@@ -8,19 +8,28 @@ interface AppProviderProps {
 
 export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     const [loadedStructures, setLoadedStructures] = useState<LoadedStructure[]>([]);
-    const [selectedPolymerRepresentation, setSelectedPolymerRepresentation] = useState<PolymerRepresentationType>("cartoon");
-    const [selectedPocketRepresentation, setSelectedPocketRepresentation] = useState<PocketRepresentationType>("cartoon");
+    const [queryRepresentations, setQueryRepresentations] = useState(defaultComponentRepresentations);
+    const [queryColors, setQueryColors] = useState(defaultQueryColors);
+    const [ahojRepresentations, setAhojRepresentations] = useState(defaultComponentRepresentations);
+    const [ahojColors, setAhojColors] = useState(defaultAhojColors);
     const [cryptoBenchResult, setCryptoBenchResult] = useState<CryptoBenchResult | null>(null);
+    const [hasAhojEnsemble, setHasAhojEnsemble] = useState(false);
 
     const value = {
         loadedStructures,
         setLoadedStructures,
-        selectedPolymerRepresentation,
-        setSelectedPolymerRepresentation,
-        selectedPocketRepresentation,
-        setSelectedPocketRepresentation,
+        queryRepresentations,
+        setQueryRepresentations,
+        queryColors,
+        setQueryColors,
+        ahojRepresentations,
+        setAhojRepresentations,
+        ahojColors,
+        setAhojColors,
         cryptoBenchResult,
         setCryptoBenchResult,
+        hasAhojEnsemble,
+        setHasAhojEnsemble,
     };
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

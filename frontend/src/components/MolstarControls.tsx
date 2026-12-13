@@ -1,35 +1,54 @@
 import "./MolstarControls.css";
-import { PolymerRepresentationValues, PocketRepresentationValues, PolymerRepresentationType, PocketRepresentationType } from "../types";
+import { RepresentationChange, StructureComponentType, StructureControlTarget } from "../types";
 import { usePlugin, useAppContext, useMolstarControls } from "../hooks";
+import RepresentationSelect from "./molstar/RepresentationSelect";
+import FocusButtons from "./molstar/FocusButtons";
+import { focusLigands, focusPocketResidues, residueNumberingFor } from "./MolstarComponent";
+
+const controlComponents: StructureComponentType[] = ["chain", "pocket", "ligand"];
 
 function MolstarControls() {
     const plugin = usePlugin();
     const {
         loadedStructures,
         setLoadedStructures,
-        selectedPolymerRepresentation,
-        setSelectedPolymerRepresentation,
-        selectedPocketRepresentation,
-        setSelectedPocketRepresentation
+        queryRepresentations,
+        setQueryRepresentations,
+        queryColors,
+        setQueryColors,
+        ahojRepresentations,
+        setAhojRepresentations,
+        ahojColors,
+        setAhojColors,
+        cryptoBenchResult,
+        hasAhojEnsemble,
     } = useAppContext();
 
     const {
-        updatePolymerRepresentation,
-        updatePocketRepresentation,
+        updateRepresentation,
         resetCameraView,
         removeSuperposition
     } = useMolstarControls();
 
-    const handlePolymerRepresentationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const newRepresentation = e.target.value as PolymerRepresentationType;
-        setSelectedPolymerRepresentation(newRepresentation);
-        updatePolymerRepresentation(plugin, loadedStructures, newRepresentation);
-    };
+    const handleRepresentationChange = (change: RepresentationChange) => {
+        const setRepresentations = change.target === "query" ? setQueryRepresentations : setAhojRepresentations;
+        const setColors = change.target === "query" ? setQueryColors : setAhojColors;
 
-    const handlePocketRepresentationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const newRepresentation = e.target.value as PocketRepresentationType;
-        setSelectedPocketRepresentation(newRepresentation);
-        updatePocketRepresentation(plugin, loadedStructures, newRepresentation);
+        if (change.representationChanged) {
+            setRepresentations(current => ({
+                ...current,
+                [change.structureComponentType]: change.representation,
+            }));
+        }
+
+        if (change.colorChanged) {
+            setColors(current => ({
+                ...current,
+                [change.structureComponentType]: change.color,
+            }));
+        }
+
+        updateRepresentation(plugin, loadedStructures, change);
     };
 
     const handleResetCamera = () => {
@@ -40,48 +59,63 @@ function MolstarControls() {
         removeSuperposition(plugin, loadedStructures, setLoadedStructures);
     };
 
-    const multipleStructuresLoaded = loadedStructures.length > 1;
+    const multipleStructuresLoaded = loadedStructures.filter(structure => structure.isVisible && structure.ahojStructure).length > 0;
+
+    const renderGroup = (target: StructureControlTarget, title: string) => {
+        const representations = target === "query" ? queryRepresentations : ahojRepresentations;
+        const colors = target === "query" ? queryColors : ahojColors;
+        return (
+            <section className="molstar-controls-section">
+                <h3 className="molstar-controls-heading">{title}</h3>
+                {target === "query" && (
+                    <div className="molstar-controls-row focus-row">
+                        <FocusButtons
+                            pocketTitle="Zoom to the top-scoring pocket. Click again to clear."
+                            onPocket={() => {
+                                const query = loadedStructures.find(structure => !structure.ahojStructure);
+                                if (!query || !cryptoBenchResult) return;
+                                const topPocket = [...cryptoBenchResult.pockets].sort(
+                                    (a, b) => b.average_prediction - a.average_prediction
+                                )[0];
+                                if (!topPocket) return;
+                                focusPocketResidues(plugin, query, topPocket.residue_ids, residueNumberingFor(cryptoBenchResult.input_structure));
+                            }}
+                            onLigand={() => {
+                                const query = loadedStructures.find(structure => !structure.ahojStructure);
+                                if (!query) return;
+                                focusLigands(plugin, query);
+                            }}
+                        />
+                    </div>
+                )}
+                <div className="molstar-controls-row">
+                    {controlComponents.map(componentType => (
+                        <RepresentationSelect
+                            key={`${target}-${componentType}`}
+                            target={target}
+                            componentType={componentType}
+                            representation={representations[componentType]}
+                            color={colors[componentType]}
+                            onChange={handleRepresentationChange}
+                        />
+                    ))}
+                </div>
+            </section>
+        );
+    };
 
     return (
         <div className="molstar-controls-container">
-            <div className="molstar-controls-row">
-                <div className="molstar-control-group">
-                    <label className="molstar-control-label" htmlFor="polymer-representation-select">Polymer Representation</label>
-                    <select
-                        id="polymer-representation-select"
-                        value={selectedPolymerRepresentation}
-                        onChange={handlePolymerRepresentationChange}
-                        className="molstar-control-select"
-                    >
-                        <option value={PolymerRepresentationValues.Cartoon}>Cartoon</option>
-                        <option value={PolymerRepresentationValues.BallAndStick}>Ball and Stick</option>
-                        <option value={PolymerRepresentationValues.MolecularSurface}>Surface</option>
-                        <option value={PolymerRepresentationValues.Backbone}>Backbone</option>
-                    </select>
-                </div>
-
-                <div className="molstar-control-group">
-                    <label className="molstar-control-label" htmlFor="pocket-representation-select">Pocket Representation</label>
-                    <select
-                        id="pocket-representation-select"
-                        value={selectedPocketRepresentation}
-                        onChange={handlePocketRepresentationChange}
-                        className="molstar-control-select"
-                    >
-                        <option value={PocketRepresentationValues.Cartoon}>Cartoon</option>
-                        <option value={PocketRepresentationValues.BallAndStick}>Ball and Stick</option>
-                        <option value={PocketRepresentationValues.MolecularSurface}>Surface</option>
-                        <option value={PocketRepresentationValues.None}>None</option>
-                    </select>
-                </div>
-
+            {renderGroup("query", "Query structure")}
+            {hasAhojEnsemble && renderGroup("ahoj", "AHoJ structures")}
+            <div className="molstar-controls-row molstar-controls-actions">
                 <div className="molstar-control-button-container">
                     <button className="molstar-control-button" onClick={handleResetCamera}>Reset camera</button>
                 </div>
 
                 {multipleStructuresLoaded && (
                     <div className="molstar-control-button-container">
-                        <button className="molstar-control-button" onClick={handleRemoveSuperposition}>Remove superposition</button>
+                        <button className="molstar-control-button" onClick={handleRemoveSuperposition}>Unload structures</button>
                     </div>
                 )}
             </div>
@@ -91,7 +125,7 @@ function MolstarControls() {
                         To control the animation, use the button next to the "Model" label in the 3D viewer.
                     </p>
                     <p>
-                        The animation shows the transformation of the AHoJ structure (shown in white) to the query structure (shown with transparency).
+                        The animation shows the transformation of the AHoJ structure to the query structure (shown with transparency).
                         Both the pockets and the ligands are kept for clarity.
                     </p>
                 </div>
