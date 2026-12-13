@@ -3,7 +3,7 @@ import { RepresentationChange, StructureComponentType, StructureControlTarget } 
 import { usePlugin, useAppContext, useMolstarControls } from "../hooks";
 import RepresentationSelect from "./molstar/RepresentationSelect";
 import FocusButtons from "./molstar/FocusButtons";
-import { focusLigands, focusPocketResidues, residueNumberingFor } from "./MolstarComponent";
+import { focusLigands, focusPocketResidues, resolveResidueNumbering } from "./MolstarComponent";
 
 const controlComponents: StructureComponentType[] = ["chain", "pocket", "ligand"];
 
@@ -78,7 +78,14 @@ function MolstarControls() {
                                     (a, b) => b.average_prediction - a.average_prediction
                                 )[0];
                                 if (!topPocket) return;
-                                focusPocketResidues(plugin, query, topPocket.residue_ids, residueNumberingFor(cryptoBenchResult.input_structure));
+                                const structureData = query.structure.cell?.obj?.data;
+                                const numbering = resolveResidueNumbering(
+                                    plugin,
+                                    topPocket.residue_ids,
+                                    cryptoBenchResult.input_structure,
+                                    structureData
+                                );
+                                focusPocketResidues(plugin, query, topPocket.residue_ids, numbering);
                             }}
                             onLigand={() => {
                                 const query = loadedStructures.find(structure => !structure.ahojStructure);

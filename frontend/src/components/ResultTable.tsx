@@ -19,20 +19,20 @@ function ResultTable() {
     );
 
     const handleClick = async (pocket: Pocket, idx: number) => {
-        const config = getAHoJJobConfiguration(pocket, plugin, cryptoBenchResult!.structure_name, cryptoBenchResult!.input_structure);
-        const postData = await submitJob(config);
-
-        if (!postData?.job_id) {
-            return;
-        }
-
-        setAHoJJobIds(current => {
-            const next = [...current];
-            next[idx] = postData.job_id;
-            return next;
-        });
-
         try {
+            const config = getAHoJJobConfiguration(pocket, plugin, cryptoBenchResult!.structure_name, cryptoBenchResult!.input_structure);
+            const postData = await submitJob(config);
+
+            if (!postData?.job_id) {
+                return;
+            }
+
+            setAHoJJobIds(current => {
+                const next = [...current];
+                next[idx] = postData.job_id;
+                return next;
+            });
+
             const jobResult = await pollJobStatus(cryptoBenchResult!.file_hash, postData.job_id);
             setAHoJJobResults(current => {
                 const next = [...current];

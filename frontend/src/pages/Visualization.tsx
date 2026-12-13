@@ -74,7 +74,6 @@ function VisualizationContent() {
         if (cryptoBenchResult && !plugin) {
             const initPlugin = async () => {
                 const pluginInstance = await initializePlugin();
-                setPlugin(pluginInstance);
                 const loaded = await loadStructure(
                     pluginInstance,
                     getApiUrl(`/file/${cryptoBenchResult!.file_hash}/${cryptoBenchResult!.input_structure}`),
@@ -87,7 +86,6 @@ function VisualizationContent() {
                         ligandColor: queryColors.ligand,
                     }
                 );
-                setLoadedStructures(prevStructures => [...prevStructures, loaded]);
                 showOneComponentRepresentation(pluginInstance, loaded, "chain", queryRepresentations.chain);
                 const pocketReprs = await loadPockets(pluginInstance, loaded.structure, cryptoBenchResult!, null);
                 loaded.pocketRepresentations = pocketReprs;
@@ -95,6 +93,8 @@ function VisualizationContent() {
                 await setComponentColor(pluginInstance, loaded, "pocket", queryColors.pocket);
                 showOneComponentRepresentation(pluginInstance, loaded, "ligand", queryRepresentations.ligand);
                 await setComponentColor(pluginInstance, loaded, "ligand", queryColors.ligand);
+                setLoadedStructures(prevStructures => [...prevStructures, loaded]);
+                setPlugin(pluginInstance);
             };
             initPlugin();
         }
