@@ -2,7 +2,7 @@ import React from "react";
 import { Pocket } from "../types";
 import { getColorString } from "../utils";
 import { useAppContext, usePlugin } from "../hooks";
-import { focusLigands, focusPocketResidues, residueNumberingFor } from "./MolstarComponent";
+import { focusLigands, focusPocketResidues, resolveResidueNumbering } from "./MolstarComponent";
 import FocusButtons from "./molstar/FocusButtons";
 import "./PocketHeader.css";
 
@@ -19,7 +19,9 @@ const PocketHeader = ({ pocket, isExpanded, toggleExpand }: PocketHeaderProps) =
 
     const zoomToPocket = () => {
         if (!queryStructure || !cryptoBenchResult) return;
-        focusPocketResidues(plugin, queryStructure, pocket.residue_ids, residueNumberingFor(cryptoBenchResult.input_structure));
+        const structureData = queryStructure.structure.cell?.obj?.data;
+        const numbering = resolveResidueNumbering(plugin, pocket.residue_ids, cryptoBenchResult.input_structure, structureData);
+        focusPocketResidues(plugin, queryStructure, pocket.residue_ids, numbering);
     };
 
     const zoomToLigand = () => {

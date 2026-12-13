@@ -8,11 +8,11 @@ Build using Docker: `docker compose --profile <cpu/gpu> build` or `docker buildx
 
 For monitoring, also include `--profile monitoring`.
 
-## Run 
+## Run
 
-To run the Docker Compose, use  `docker compose --profile <cpu/gpu> up`.
+To run the Docker Compose, use `docker compose --profile <cpu/gpu> up`.
 
-The frontend is available at `localhost:80`. 
+The frontend is available at `localhost:80`.
 
 For SSL, set `ENABLE_SSL=true`, `CERTBOT_ENABLED=true`, `DOMAIN` and `CERTBOT_EMAIL` in your `.env` and add `--profile certbot` when starting. Certbot will automatically obtain and renew Let's Encrypt certificates inside Docker.
 

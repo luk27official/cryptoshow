@@ -7,7 +7,7 @@ import { StateTransforms } from "molstar/lib/mol-plugin-state/transforms";
 import { MolScriptBuilder as MS } from "molstar/lib/mol-script/language/builder";
 import { createStructureRepresentationParams } from "molstar/lib/mol-plugin-state/helpers/structure-representation-params";
 import { Color } from "molstar/lib/mol-util/color";
-import { StructureSelection, StructureElement, StructureProperties, Bond } from "molstar/lib/mol-model/structure";
+import { Structure, StructureSelection, StructureElement, StructureProperties, Bond } from "molstar/lib/mol-model/structure";
 import { Loci } from "molstar/lib/mol-model/loci";
 import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { Script } from "molstar/lib/mol-script/script";
@@ -421,15 +421,17 @@ export const loadPockets = async (plugin: PluginUIContext, structure: StateObjec
     const group = builder.to(structure).apply(StateTransforms.Misc.CreateGroup, { label: "Pockets" });
 
     const representations: RepresentationWithRef[] = [];
+    const structureData = structure.cell?.obj?.data;
+    const numbering = resolveResidueNumbering(plugin, result.residue_ids, result.input_structure, structureData);
 
     if (pocketId !== null) {
         const pocket = result.pockets[pocketId];
-        createPocketFromJson(plugin, structure, pocket, `Pocket ${pocket.pocket_id}`, group, getColor(pocket.pocket_id), representations, residueNumberingFor(result.input_structure));
+        createPocketFromJson(plugin, structure, pocket, `Pocket ${pocket.pocket_id}`, group, getColor(pocket.pocket_id), representations, numbering);
     }
 
     else {
         result.pockets.map((pocket) => {
-            createPocketFromJson(plugin, structure, pocket, `Pocket ${pocket.pocket_id}`, group, getColor(pocket.pocket_id), representations, residueNumberingFor(result.input_structure));
+            createPocketFromJson(plugin, structure, pocket, `Pocket ${pocket.pocket_id}`, group, getColor(pocket.pocket_id), representations, numbering);
         });
     }
 
@@ -441,7 +443,6 @@ export const loadPockets = async (plugin: PluginUIContext, structure: StateObjec
                 const loc = StructureElement.Loci.getFirstLocation(loci);
                 if (!loc) return;
 
-                const numbering = residueNumberingFor(result.input_structure);
                 const chainId = numbering === "label"
                     ? StructureProperties.chain.label_asym_id(loc)
                     : StructureProperties.chain.auth_asym_id(loc);
@@ -604,8 +605,18 @@ const seqProperty = (numbering: ResidueNumbering) => {
         : MS.struct.atomProperty.macromolecular.auth_seq_id();
 };
 
-const getResidueSelection = (plugin: PluginUIContext, chainId: string, positions: number[], numbering: ResidueNumbering) => {
-    const structure = plugin.managers.structure.hierarchy.current.structures[0]?.cell.obj?.data;
+const structureDataFromPlugin = (plugin: PluginUIContext, structureData?: Structure) => {
+    return structureData ?? plugin.managers.structure.hierarchy.current.structures[0]?.cell.obj?.data;
+};
+
+const getResidueSelection = (
+    plugin: PluginUIContext,
+    chainId: string,
+    positions: number[],
+    numbering: ResidueNumbering,
+    structureData?: Structure
+) => {
+    const structure = structureDataFromPlugin(plugin, structureData);
     if (!structure) return undefined;
 
     const query = MS.struct.generator.atomGroups({
@@ -616,8 +627,14 @@ const getResidueSelection = (plugin: PluginUIContext, chainId: string, positions
     return Script.getStructureSelection(query, structure);
 };
 
-const firstResidueLocation = (plugin: PluginUIContext, chainId: string, position: number, numbering: ResidueNumbering) => {
-    const sel = getResidueSelection(plugin, chainId, [position], numbering);
+const firstResidueLocation = (
+    plugin: PluginUIContext,
+    chainId: string,
+    position: number,
+    numbering: ResidueNumbering,
+    structureData?: Structure
+) => {
+    const sel = getResidueSelection(plugin, chainId, [position], numbering, structureData);
     if (!sel) return undefined;
 
     const loci = getStructureElementLoci(StructureSelection.toLociWithSourceUnits(sel));
@@ -649,16 +666,39 @@ const getStructureElementLoci = (loci: Loci): StructureElement.Loci | undefined 
  * @param residues Array of residue strings (e.g., "A_1")
  * @returns Array of coordinates
  */
-export const getResidueCoordinates = (plugin: PluginUIContext, residues: string[], numbering: ResidueNumbering) => {
+export const getResidueCoordinates = (
+    plugin: PluginUIContext,
+    residues: string[],
+    numbering: ResidueNumbering,
+    structureData?: Structure
+) => {
     const coordinates: Point3D[] = [];
 
     for (const res of residues) {
-        const location = firstResidueLocation(plugin, res.split("_")[0], Number(res.split("_")[1]), numbering);
+        const location = firstResidueLocation(plugin, res.split("_")[0], Number(res.split("_")[1]), numbering, structureData);
         if (!location) continue;
         coordinates.push({ x: StructureProperties.atom.x(location), y: StructureProperties.atom.y(location), z: StructureProperties.atom.z(location) });
     }
 
     return coordinates;
+};
+
+/** Pick auth/label by which scheme actually finds the CryptoBench residue ids in Mol*. */
+export const resolveResidueNumbering = (
+    plugin: PluginUIContext,
+    residueIds: string[],
+    inputStructure: string,
+    structureData?: Structure
+): ResidueNumbering => {
+    const preferred = residueNumberingFor(inputStructure);
+    if (residueIds.length === 0) return preferred;
+
+    const preferredHits = getResidueCoordinates(plugin, residueIds, preferred, structureData).length;
+    if (preferredHits === residueIds.length) return preferred;
+
+    const alternate: ResidueNumbering = preferred === "label" ? "auth" : "label";
+    const alternateHits = getResidueCoordinates(plugin, residueIds, alternate, structureData).length;
+    return alternateHits > preferredHits ? alternate : preferred;
 };
 
 /**
@@ -667,9 +707,14 @@ export const getResidueCoordinates = (plugin: PluginUIContext, residues: string[
  * @param residue Residue string (e.g., "A_1")
  * @returns Residue object containing information about the residue
  */
-export const getResidueInformation = (plugin: PluginUIContext, residue: string, numbering: ResidueNumbering) => {
+export const getResidueInformation = (
+    plugin: PluginUIContext,
+    residue: string,
+    numbering: ResidueNumbering,
+    structureData?: Structure
+) => {
     const [chainId, seqId] = residue.split("_");
-    const location = firstResidueLocation(plugin, chainId, Number(seqId), numbering);
+    const location = firstResidueLocation(plugin, chainId, Number(seqId), numbering, structureData);
     if (!location) return null;
     const r: MolstarResidue = {
         authName: StructureProperties.atom.auth_comp_id(location),
@@ -807,8 +852,9 @@ async function overPaintStructureWithPrediction(plugin: PluginUIContext, represe
         }
     }
 
+    const numbering = resolveResidueNumbering(plugin, prediction.residue_ids, prediction.input_structure);
     for (let i = 0; i < selections.length; i++) {
-        const sel = getResidueSelection(plugin, selections[i].chainId, selections[i].residueNums, residueNumberingFor(prediction.input_structure));
+        const sel = getResidueSelection(plugin, selections[i].chainId, selections[i].residueNums, numbering);
         if (!sel) continue;
         const bundle = Bundle.fromSelection(sel);
 
