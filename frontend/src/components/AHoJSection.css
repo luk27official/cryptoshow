@@ -34,14 +34,39 @@
 }
 
 .job-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.55rem;
     font-size: 0.75rem;
     font-family: monospace;
     color: var(--text-muted);
     text-decoration: none;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s;
 }
 
-.job-id:hover {
-    text-decoration: underline;
+.job-id-arrow {
+    font-family: system-ui, sans-serif;
+    transition: transform 0.15s;
+}
+
+.job-id:hover,
+.job-id:focus-visible {
+    color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    border-color: color-mix(in srgb, var(--accent-color) 50%, transparent);
+}
+
+.job-id:hover .job-id-arrow,
+.job-id:focus-visible .job-id-arrow {
+    transform: translate(1px, -1px);
+}
+
+.job-id:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
 }
 
 .info {
