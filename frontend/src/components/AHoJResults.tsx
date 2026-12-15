@@ -212,8 +212,9 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
     };
 
     const renderSortIndicator = (field: SortField) => {
-        if (sortField !== field) return null;
-        return sortDirection === "asc" ? " ↑" : " ↓";
+        const active = sortField === field;
+        const arrow = !active ? "↕" : sortDirection === "asc" ? "↑" : "↓";
+        return <span className={`sort-indicator ${active ? "active" : ""}`} aria-hidden="true">{arrow}</span>;
     };
 
     return (

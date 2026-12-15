@@ -35,6 +35,27 @@
     white-space: nowrap;
 }
 
+.ahoj-results-table th.sortable {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s;
+}
+
+.ahoj-results-table th.sortable:hover {
+    color: var(--accent-color);
+}
+
+.ahoj-results-table .sort-indicator {
+    margin-left: 0.3rem;
+    opacity: 0.35;
+    transition: opacity 0.15s;
+}
+
+.ahoj-results-table th.sortable:hover .sort-indicator,
+.ahoj-results-table .sort-indicator.active {
+    opacity: 1;
+}
+
 .ahoj-results-table tbody tr:last-child td {
     border-bottom: none;
 }
