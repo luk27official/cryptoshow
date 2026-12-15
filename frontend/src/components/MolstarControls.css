@@ -20,11 +20,6 @@
     padding: 0.25rem 1rem 1rem;
 }
 
-.focus-row {
-    justify-content: flex-start;
-    margin-bottom: 0.75rem;
-}
-
 .molstar-controls-heading {
     display: flex;
     align-items: center;

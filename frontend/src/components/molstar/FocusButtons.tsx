@@ -13,6 +13,7 @@ function FocusButtons({ onPocket, onLigand, pocketTitle, ligandTitle }: FocusBut
                 className="focus-button"
                 title={pocketTitle ?? "Zoom to pocket. Click again to clear."}
                 onClick={(event) => {
+                    event.preventDefault();
                     event.stopPropagation();
                     onPocket();
                 }}
@@ -24,6 +25,7 @@ function FocusButtons({ onPocket, onLigand, pocketTitle, ligandTitle }: FocusBut
                 className="focus-button"
                 title={ligandTitle ?? "Zoom to ligand. Click again to clear."}
                 onClick={(event) => {
+                    event.preventDefault();
                     event.stopPropagation();
                     onLigand();
                 }}
