@@ -132,18 +132,44 @@ export const focusPocketResidues = (plugin: PluginUIContext, loaded: LoadedStruc
     focusSelection(plugin, data, residueSelection(residueIds, numbering), key);
 };
 
-export const focusLigands = (plugin: PluginUIContext, loaded: LoadedStructure, ligandNames: string[] = []) => {
+// A ligand belongs to a pocket when any of its atoms is this close to a pocket residue.
+const LIGAND_POCKET_RADIUS = 5;
+
+export type LigandPocket = {
+    residueIds: string[];
+    numbering: ResidueNumbering;
+};
+
+/**
+ * Focuses ligands in a structure. With a pocket, only the ligand copies in contact with
+ * that pocket are selected, not every copy of the same compound in other chains or sites.
+ */
+export const focusLigands = (plugin: PluginUIContext, loaded: LoadedStructure, ligandNames: string[] = [], pocket?: LigandPocket) => {
     const data = loaded.structure.cell?.obj?.data;
     if (!data) return;
     const names = ligandNames.filter(name => name.trim() !== "");
+    const nonPolymer = MS.core.rel.eq([MS.struct.atomProperty.macromolecular.entityType(), "non-polymer"]);
     const namedResidue = names.length > 0
         ? MS.core.logic.or([
             MS.core.set.has([MS.set(...names), MS.struct.atomProperty.macromolecular.auth_comp_id()]),
             MS.core.set.has([MS.set(...names), MS.struct.atomProperty.macromolecular.label_comp_id()]),
         ])
-        : MS.core.rel.eq([MS.struct.atomProperty.macromolecular.entityType(), "non-polymer"]);
-    const query = MS.struct.generator.atomGroups({ "residue-test": namedResidue });
-    const key = `${loaded.data.ref}:ligand:${names.join(",")}`;
+        : nonPolymer;
+    // one group per ligand residue, so the proximity filter keeps or drops whole ligands
+    const ligands = MS.struct.generator.atomGroups({
+        "residue-test": namedResidue,
+        "group-by": MS.struct.atomProperty.macromolecular.residueKey(),
+    });
+    const pocketResidueIds = pocket?.residueIds ?? [];
+    const query = pocketResidueIds.length > 0
+        ? MS.struct.filter.within({
+            0: ligands,
+            target: residueSelection(pocketResidueIds, pocket!.numbering),
+            "max-radius": LIGAND_POCKET_RADIUS,
+        })
+        : ligands;
+    const pocketKey = pocketResidueIds.length > 0 ? `:${pocket!.numbering}:${pocketResidueIds.join(",")}` : "";
+    const key = `${loaded.data.ref}:ligand:${names.join(",")}${pocketKey}`;
     focusSelection(plugin, data, query, key);
 };
 

@@ -1,5 +1,5 @@
 import { getApiUrl } from "../utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadPockets, initializePlugin, loadStructure, setComponentColor, showOneComponentRepresentation } from "../components/MolstarComponent";
 import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { PluginProvider } from "../providers/PluginProvider";
@@ -21,6 +21,9 @@ function VisualizationContent() {
     } = useAppContext();
 
     const [plugin, setPlugin] = useState<PluginUIContext | null>(null);
+    // Mol* must be created once per page: a second instance in the same container would leave
+    // the controls acting on a plugin the user cannot see.
+    const pluginInitStarted = useRef(false);
     const [taskFetchError, setTaskFetchError] = useState<string | null>(null);
 
     // get taskId from URL (viewer?id=taskId)
@@ -45,6 +48,10 @@ function VisualizationContent() {
             try {
                 const response = await fetch(getApiUrl(`/task-status/${taskId}`));
                 const data = await response.json();
+                // a superseded run (e.g. React StrictMode's first mount in dev) must not store its result
+                if (cancelled) {
+                    return;
+                }
                 if (!response.ok || data.status === "FAILURE") {
                     setTaskFetchError(data.error || "Task not found.");
                     return;
@@ -56,11 +63,12 @@ function VisualizationContent() {
                     setTimeout(() => fetchData(), 3000);
                 }
             } catch (error) {
+                if (cancelled) {
+                    return;
+                }
                 console.error("Error fetching task status:", error);
                 setTaskFetchError("Failed to fetch task status.");
-                if (!cancelled) {
-                    setTimeout(() => fetchData(), 3000);
-                }
+                setTimeout(() => fetchData(), 3000);
             }
         };
         fetchData();
@@ -71,7 +79,8 @@ function VisualizationContent() {
     }, [taskId, setCryptoBenchResult, setLoadedStructures, setHasAhojEnsemble]);
 
     useEffect(() => {
-        if (cryptoBenchResult && !plugin) {
+        if (cryptoBenchResult && !plugin && !pluginInitStarted.current) {
+            pluginInitStarted.current = true;
             const initPlugin = async () => {
                 const pluginInstance = await initializePlugin();
                 const loaded = await loadStructure(

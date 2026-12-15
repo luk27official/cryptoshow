@@ -1,0 +1,55 @@
+.visibility-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.visibility-toggle svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.visibility-toggle:hover:not(:disabled) {
+    color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    border-color: transparent;
+}
+
+.visibility-toggle.is-visible {
+    color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 12%, transparent);
+}
+
+.visibility-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.visibility-toggle-spinner {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid color-mix(in srgb, var(--accent-color) 25%, transparent);
+    border-top-color: var(--accent-color);
+    border-radius: 50%;
+    animation: visibility-toggle-spin 0.8s linear infinite;
+}
+
+@keyframes visibility-toggle-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

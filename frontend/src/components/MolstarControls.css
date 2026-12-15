@@ -6,21 +6,59 @@
     margin: 0.75rem 0.625rem;
 }
 
-.molstar-controls-section + .molstar-controls-section {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-color);
+.molstar-controls-panel {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
 }
 
-.focus-row {
-    justify-content: flex-start;
-    margin-bottom: 0.75rem;
+.molstar-controls-panel + .molstar-controls-panel {
+    margin-top: 0.75rem;
+}
+
+.molstar-controls-panel-body {
+    padding: 0.25rem 1rem 1rem;
 }
 
 .molstar-controls-heading {
-    margin: 0 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
     font-size: 0.95rem;
     font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 0.5rem;
+    transition: color 0.15s;
+}
+
+.molstar-controls-heading::-webkit-details-marker {
+    display: none;
+}
+
+.molstar-controls-heading::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.2s;
+}
+
+.molstar-controls-panel[open] > .molstar-controls-heading::before {
+    transform: rotate(45deg);
+}
+
+.molstar-controls-heading:hover {
+    color: var(--accent-color);
+}
+
+.molstar-controls-heading:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
 }
 
 .molstar-controls-row {

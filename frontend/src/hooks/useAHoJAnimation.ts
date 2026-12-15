@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useState, useCallback } from "react";
+import { Dispatch, SetStateAction, useCallback } from "react";
 import {
     AHoJStructure,
     ComponentAppearance,
@@ -7,6 +7,7 @@ import {
     CryptoBenchResult
 } from "../types";
 import { useAHoJService } from "./useAHoJService";
+import { useAppContext } from "./useApp";
 import {
     loadStructure,
     loadPocketFromResidueIds,
@@ -24,8 +25,13 @@ import { PluginUIContext } from "molstar/lib/mol-plugin-ui/context";
 import { getApiUrl } from "../utils";
 
 export const useAHoJAnimation = () => {
-    const [loadingStructure, setLoadingStructure] = useState<AHoJStructure | undefined>(undefined);
-    const [playingStructure, setPlayingStructure] = useState<AHoJStructure | undefined>(undefined);
+    // Shared through the app context so every pocket's AHoJ table sees the same animation state.
+    const {
+        playingStructure,
+        setPlayingStructure,
+        preparingAnimationStructure: loadingStructure,
+        setPreparingAnimationStructure: setLoadingStructure,
+    } = useAppContext();
     const { createTrajectoryWebSocket } = useAHoJService();
 
     const checkStructureEquivalence = useCallback((struct1: AHoJStructure | undefined, struct2: AHoJStructure): boolean => {
@@ -105,7 +111,7 @@ export const useAHoJAnimation = () => {
         setLoadedStructures(current => current.filter(loaded => !removedRefs.has(loaded.data.ref)));
         setPlayingStructure(undefined);
         resetCamera(plugin);
-    }, []);
+    }, [setPlayingStructure]);
 
     const handleStopAnimation = useCallback(async (
         plugin: PluginUIContext,
@@ -215,7 +221,7 @@ export const useAHoJAnimation = () => {
             console.error("Error in animation:", error);
             setLoadingStructure(undefined);
         }
-    }, [loadingStructure, createTrajectoryWebSocket, startAnimationTask]);
+    }, [loadingStructure, setLoadingStructure, setPlayingStructure, createTrajectoryWebSocket, startAnimationTask]);
 
     return {
         loadingStructure,

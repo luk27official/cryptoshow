@@ -65,10 +65,10 @@ function MolstarControls() {
         const representations = target === "query" ? queryRepresentations : ahojRepresentations;
         const colors = target === "query" ? queryColors : ahojColors;
         return (
-            <section className="molstar-controls-section">
-                <h3 className="molstar-controls-heading">{title}</h3>
-                {target === "query" && (
-                    <div className="molstar-controls-row focus-row">
+            <details className="molstar-controls-panel">
+                <summary className="molstar-controls-heading">
+                    <span>{title}</span>
+                    {target === "query" && (
                         <FocusButtons
                             pocketTitle="Zoom to the top-scoring pocket. Click again to clear."
                             onPocket={() => {
@@ -93,28 +93,30 @@ function MolstarControls() {
                                 focusLigands(plugin, query);
                             }}
                         />
+                    )}
+                </summary>
+                <div className="molstar-controls-panel-body">
+                    <div className="molstar-controls-row">
+                        {controlComponents.map(componentType => (
+                            <RepresentationSelect
+                                key={`${target}-${componentType}`}
+                                target={target}
+                                componentType={componentType}
+                                representation={representations[componentType]}
+                                color={colors[componentType]}
+                                onChange={handleRepresentationChange}
+                            />
+                        ))}
                     </div>
-                )}
-                <div className="molstar-controls-row">
-                    {controlComponents.map(componentType => (
-                        <RepresentationSelect
-                            key={`${target}-${componentType}`}
-                            target={target}
-                            componentType={componentType}
-                            representation={representations[componentType]}
-                            color={colors[componentType]}
-                            onChange={handleRepresentationChange}
-                        />
-                    ))}
                 </div>
-            </section>
+            </details>
         );
     };
 
     return (
         <div className="molstar-controls-container">
-            {renderGroup("query", "Query structure")}
-            {hasAhojEnsemble && renderGroup("ahoj", "AHoJ structures")}
+            {renderGroup("query", "Query structure visual")}
+            {hasAhojEnsemble && renderGroup("ahoj", "AHoJ structures visual")}
             <div className="molstar-controls-row molstar-controls-actions">
                 <div className="molstar-control-button-container">
                     <button className="molstar-control-button" onClick={handleResetCamera}>Reset camera</button>
@@ -126,17 +128,6 @@ function MolstarControls() {
                     </div>
                 )}
             </div>
-            {multipleStructuresLoaded && (
-                <div className="molstar-controls-row">
-                    <p>
-                        To control the animation, use the button next to the "Model" label in the 3D viewer.
-                    </p>
-                    <p>
-                        The animation shows the transformation of the AHoJ structure to the query structure (shown with transparency).
-                        Both the pockets and the ligands are kept for clarity.
-                    </p>
-                </div>
-            )}
         </div>
     );
 }

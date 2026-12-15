@@ -17,16 +17,22 @@ const PocketHeader = ({ pocket, isExpanded, toggleExpand }: PocketHeaderProps) =
     const { loadedStructures, cryptoBenchResult } = useAppContext();
     const queryStructure = loadedStructures.find(structure => !structure.ahojStructure);
 
-    const zoomToPocket = () => {
-        if (!queryStructure || !cryptoBenchResult) return;
+    const pocketNumbering = () => {
+        if (!queryStructure || !cryptoBenchResult) return null;
         const structureData = queryStructure.structure.cell?.obj?.data;
-        const numbering = resolveResidueNumbering(plugin, pocket.residue_ids, cryptoBenchResult.input_structure, structureData);
+        return resolveResidueNumbering(plugin, pocket.residue_ids, cryptoBenchResult.input_structure, structureData);
+    };
+
+    const zoomToPocket = () => {
+        const numbering = pocketNumbering();
+        if (!queryStructure || !numbering) return;
         focusPocketResidues(plugin, queryStructure, pocket.residue_ids, numbering);
     };
 
     const zoomToLigand = () => {
-        if (!queryStructure) return;
-        focusLigands(plugin, queryStructure);
+        const numbering = pocketNumbering();
+        if (!queryStructure || !numbering) return;
+        focusLigands(plugin, queryStructure, [], { residueIds: pocket.residue_ids, numbering });
     };
 
     return (

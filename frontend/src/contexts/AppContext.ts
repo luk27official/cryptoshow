@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-import { LoadedStructure, Representation, StructureComponentType, CryptoBenchResult } from "../types";
+import { AHoJStructure, LoadedStructure, Representation, StructureComponentType, CryptoBenchResult } from "../types";
 
 export interface AppContextType {
     loadedStructures: LoadedStructure[];
@@ -17,6 +17,11 @@ export interface AppContextType {
     setCryptoBenchResult: React.Dispatch<React.SetStateAction<CryptoBenchResult | null>>;
     hasAhojEnsemble: boolean;
     setHasAhojEnsemble: React.Dispatch<React.SetStateAction<boolean>>;
+    // Shared across all pockets' AHoJ tables: only one animation can play in the viewer at a time.
+    playingStructure: AHoJStructure | undefined;
+    setPlayingStructure: React.Dispatch<React.SetStateAction<AHoJStructure | undefined>>;
+    preparingAnimationStructure: AHoJStructure | undefined;
+    setPreparingAnimationStructure: React.Dispatch<React.SetStateAction<AHoJStructure | undefined>>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);

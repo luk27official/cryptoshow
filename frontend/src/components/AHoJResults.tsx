@@ -10,9 +10,15 @@ import {
     showOneComponentRepresentation,
 } from "./MolstarComponent";
 import FocusButtons from "./molstar/FocusButtons";
+import VisibilityToggle from "./molstar/VisibilityToggle";
 import { attrResidueIds, fetchPocketResidueRows, pairMappedResidues, residuesForStructure, AHoJPocketResidueRow } from "../services/ahojPocketResidues";
 import { LoadedStructure } from "../types";
+import InfoTip from "./InfoTip";
 import "./AHoJResults.css";
+
+// Rows rendered per step: every rendered row costs layout and paint on each scroll, and one
+// pocket's AHoJ result can hold ~1000 structures.
+const ROWS_PER_PAGE = 50;
 
 interface AHoJResultsProps {
     ahoJJobResult: AHoJResponse;
@@ -40,6 +46,7 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
     } = useAHoJAnimation();
     const { loadingKey, structureKey, findLoaded, toggleStructure, showStructure } = useAHoJStructureLoad();
 
+    const [visibleRows, setVisibleRows] = useState(ROWS_PER_PAGE);
     const [sortField, setSortField] = useState<SortField>("rmsd");
     const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
     const [pocketRows, setPocketRows] = useState<AHoJPocketResidueRow[] | null>(null);
@@ -208,132 +215,174 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
             return;
         }
         const loaded = await withStructure(structure);
-        if (loaded) resetCamera(plugin);
+        // keep the camera when re-showing, so toggling back and forth compares structures in place
+        if (loaded && !existing) resetCamera(plugin);
     };
 
+    const shownRows = Math.min(visibleRows, sortedStructures.length);
+    const moreRows = Math.min(shownRows + ROWS_PER_PAGE, sortedStructures.length);
+    // back to the previous full page, so 909 shown goes to 900, not 859
+    const fewerRows = Math.max(ROWS_PER_PAGE, Math.ceil(shownRows / ROWS_PER_PAGE) * ROWS_PER_PAGE - ROWS_PER_PAGE);
+
     const renderSortIndicator = (field: SortField) => {
-        if (sortField !== field) return null;
-        return sortDirection === "asc" ? " ↑" : " ↓";
+        const active = sortField === field;
+        const arrow = !active ? "↕" : sortDirection === "asc" ? "↑" : "↓";
+        return <span className={`sort-indicator ${active ? "active" : ""}`} aria-hidden="true">{arrow}</span>;
     };
 
     return (
         <div className="ahoj-results">
             {allStructures.length > 0 ? (
-                <div className="ahoj-results-table-container">
-                    <table className="ahoj-results-table">
-                        <thead>
-                            <tr>
-                                <th onClick={() => handleSort("pdb_id")} className="sortable">
-                                    Structure{renderSortIndicator("pdb_id")}
-                                </th>
-                                <th>OG Chains</th>
-                                <th onClick={() => handleSort("type")} className="sortable">
-                                    Type{renderSortIndicator("type")}
-                                </th>
-                                <th onClick={() => handleSort("rmsd")} className="sortable">
-                                    RMSD (Å){renderSortIndicator("rmsd")}
-                                </th>
-                                <th onClick={() => handleSort("sasa")} className="sortable">
-                                    SASA (Å²){renderSortIndicator("sasa")}
-                                </th>
-                                <th onClick={() => handleSort("chains")} className="sortable">
-                                    Chains{renderSortIndicator("chains")}
-                                </th>
-                                <th onClick={() => handleSort("ligands")} className="sortable">
-                                    Ligands{renderSortIndicator("ligands")}
-                                </th>
-                                <th>Focus</th>
-                                <th>Viewer</th>
-                                <th>Animation</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {sortedStructures.map((s, index) => {
-                                const loaded = findLoaded(s, loadedStructures);
-                                const isLoading = loadingKey === structureKey(s);
-                                const isPlaying = checkStructureEquivalence(playingStructure, s);
-                                const isPreparing = checkStructureEquivalence(loadingStructure, s);
-                                return (
-                                <tr key={`${s.pdb_id}_${s.structure_file}_${s.target_chains.join(",")}_${s.chains.join(",")}_${s.type}_${index}`}>
-                                    <td>
-                                        {s.pdb_id.length === 4 ? (
-                                            <a href={`https://www.rcsb.org/structure/${s.pdb_id}`} target="_blank" rel="noopener noreferrer">
-                                                {s.pdb_id}
-                                            </a>
-                                        ) : (
-                                            s.uniprot_ids && s.uniprot_ids.length > 0 ? (
-                                                s.uniprot_ids.map((uniprotId, index) => (
-                                                    <React.Fragment key={uniprotId}>
-                                                        <a href={`https://alphafold.ebi.ac.uk/entry/AF-${uniprotId}-F1`} target="_blank" rel="noopener noreferrer">
-                                                            {uniprotId}
-                                                        </a>
-                                                        {index < s.uniprot_ids.length - 1 && ", "}
-                                                    </React.Fragment>
-                                                ))
-                                            ) : (
-                                                s.pdb_id // if no uniprot IDs
-                                            )
-                                        )}
-                                    </td>
-                                    <td>{s.target_chains.join(", ")}</td>
-                                    <td>{s.type}</td>
-                                    <td>{s.rmsd ? s.rmsd.toFixed(2) : "N/A"}</td>
-                                    <td>{s.sasa ? s.sasa.toFixed(2) : "N/A"}</td>
-                                    <td>{s.chains.join(", ")}</td>
-                                    <td>{s.ligands.filter((e) => e !== "").length > 0 ? s.ligands.filter((e) => e !== "").join(", ") : "N/A"}</td>
-                                    <td>
-                                        <FocusButtons
-                                            onPocket={() => {
-                                                void (async () => {
-                                                    const rows = pocketRows ?? await ensurePocketRows();
-                                                    const loaded = await withFocusStructure(s);
-                                                    if (!loaded) return;
-                                                    focusPocketResidues(
-                                                        plugin,
-                                                        loaded,
-                                                        pocketResidueIds(s, rows),
-                                                        "auth"
-                                                    );
-                                                })();
-                                            }}
-                                            onLigand={() => {
-                                                void withFocusStructure(s).then(loaded => {
-                                                    if (!loaded) return;
-                                                    focusLigands(plugin, loaded, s.ligands);
-                                                });
-                                            }}
-                                        />
-                                    </td>
-                                    <td>
-                                        <button
-                                            className={`load-structure-button ${loaded?.isVisible ? "loaded" : ""}`}
-                                            onClick={() => {
-                                                void onToggleStructure(s);
-                                            }}
-                                            disabled={isLoading || !s.structure_file_url}
-                                        >
-                                            {isLoading ? "Loading..." : loaded?.isVisible ? "Unload" : "Load"}
-                                        </button>
-                                    </td>
-                                    <td>
-                                        {(loaded?.isVisible || isPlaying || isPreparing) && (
-                                            <button
-                                                className={`load-structure-button${isPlaying ? " stop" : ""}`}
-                                                onClick={() => {
-                                                    void onPlayAnimation(s);
-                                                }}
-                                                disabled={isPreparing}
-                                            >
-                                                {isPreparing ? "Loading..." : isPlaying ? "Stop" : "Play"}
-                                            </button>
-                                        )}
-                                    </td>
+                <>
+                    <div className="ahoj-results-table-container">
+                        <table className="ahoj-results-table">
+                            <thead>
+                                <tr>
+                                    <th className="visibility-col" aria-label="Show in viewer"></th>
+                                    <th className="animation-col">
+                                        Animation
+                                        <InfoTip label="About the animation">
+                                            <p>
+                                                Play shows the AHoJ structure transforming into the query structure,
+                                                which is shown with transparency. Both the pockets and the ligands are kept for clarity.
+                                            </p>
+                                            <p>
+                                                To control the animation, use the button next to the &ldquo;Model&rdquo; label in the 3D viewer.
+                                            </p>
+                                        </InfoTip>
+                                    </th>
+                                    <th onClick={() => handleSort("pdb_id")} className="sortable">
+                                        Structure{renderSortIndicator("pdb_id")}
+                                    </th>
+                                    <th>OG Chains</th>
+                                    <th onClick={() => handleSort("type")} className="sortable">
+                                        Type{renderSortIndicator("type")}
+                                    </th>
+                                    <th onClick={() => handleSort("rmsd")} className="sortable">
+                                        RMSD (Å){renderSortIndicator("rmsd")}
+                                    </th>
+                                    <th onClick={() => handleSort("sasa")} className="sortable">
+                                        SASA (Å²){renderSortIndicator("sasa")}
+                                    </th>
+                                    <th onClick={() => handleSort("chains")} className="sortable">
+                                        Chains{renderSortIndicator("chains")}
+                                    </th>
+                                    <th onClick={() => handleSort("ligands")} className="sortable ligands-col">
+                                        Ligands{renderSortIndicator("ligands")}
+                                    </th>
+                                    <th>Focus</th>
                                 </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                {sortedStructures.slice(0, shownRows).map((s, index) => {
+                                    const loaded = findLoaded(s, loadedStructures);
+                                    const isLoading = loadingKey === structureKey(s);
+                                    const isPlaying = checkStructureEquivalence(playingStructure, s);
+                                    const isPreparing = checkStructureEquivalence(loadingStructure, s);
+                                    return (
+                                    <tr key={`${s.pdb_id}_${s.structure_file}_${s.target_chains.join(",")}_${s.chains.join(",")}_${s.type}_${index}`}>
+                                        <td className="visibility-col">
+                                            <VisibilityToggle
+                                                visible={!!loaded?.isVisible}
+                                                loading={isLoading}
+                                                disabled={!s.structure_file_url}
+                                                name={`${s.pdb_id} ${s.chains.join(",")}`.trim()}
+                                                onToggle={() => {
+                                                    void onToggleStructure(s);
+                                                }}
+                                            />
+                                        </td>
+                                        <td className="animation-col">
+                                            {(loaded?.isVisible || isPlaying || isPreparing) && (
+                                                <button
+                                                    className={`load-structure-button${isPlaying ? " stop" : ""}`}
+                                                    onClick={() => {
+                                                        void onPlayAnimation(s);
+                                                    }}
+                                                    disabled={isPreparing}
+                                                >
+                                                    {isPreparing ? "Loading..." : isPlaying ? "Stop" : "Play"}
+                                                </button>
+                                            )}
+                                        </td>
+                                        <td>
+                                            {s.pdb_id.length === 4 ? (
+                                                <a href={`https://www.rcsb.org/structure/${s.pdb_id}`} target="_blank" rel="noopener noreferrer">
+                                                    {s.pdb_id}
+                                                </a>
+                                            ) : (
+                                                s.uniprot_ids && s.uniprot_ids.length > 0 ? (
+                                                    s.uniprot_ids.map((uniprotId, index) => (
+                                                        <React.Fragment key={uniprotId}>
+                                                            <a href={`https://alphafold.ebi.ac.uk/entry/AF-${uniprotId}-F1`} target="_blank" rel="noopener noreferrer">
+                                                                {uniprotId}
+                                                            </a>
+                                                            {index < s.uniprot_ids.length - 1 && ", "}
+                                                        </React.Fragment>
+                                                    ))
+                                                ) : (
+                                                    s.pdb_id // if no uniprot IDs
+                                                )
+                                            )}
+                                        </td>
+                                        <td>{s.target_chains.join(", ")}</td>
+                                        <td>{s.type}</td>
+                                        <td>{s.rmsd ? s.rmsd.toFixed(2) : "N/A"}</td>
+                                        <td>{s.sasa ? s.sasa.toFixed(2) : "N/A"}</td>
+                                        <td>{s.chains.join(", ")}</td>
+                                        <td className="ligands-col">{s.ligands.filter((e) => e !== "").length > 0 ? s.ligands.filter((e) => e !== "").join(", ") : "N/A"}</td>
+                                        <td>
+                                            <FocusButtons
+                                                onPocket={() => {
+                                                    void (async () => {
+                                                        const rows = pocketRows ?? await ensurePocketRows();
+                                                        const loaded = await withFocusStructure(s);
+                                                        if (!loaded) return;
+                                                        focusPocketResidues(
+                                                            plugin,
+                                                            loaded,
+                                                            pocketResidueIds(s, rows),
+                                                            "auth"
+                                                        );
+                                                    })();
+                                                }}
+                                                onLigand={() => {
+                                                    void (async () => {
+                                                        const rows = pocketRows ?? await ensurePocketRows();
+                                                        const loaded = await withFocusStructure(s);
+                                                        if (!loaded) return;
+                                                        focusLigands(plugin, loaded, s.ligands, {
+                                                            residueIds: pocketResidueIds(s, rows),
+                                                            numbering: "auth",
+                                                        });
+                                                    })();
+                                                }}
+                                            />
+                                        </td>
+                                    </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                    {sortedStructures.length > ROWS_PER_PAGE && (
+                        <div className="rows-pager">
+                            <span className="rows-pager-count">
+                                {shownRows} of {sortedStructures.length} structures shown
+                            </span>
+                            {shownRows > ROWS_PER_PAGE && (
+                                <button type="button" className="rows-pager-button" onClick={() => setVisibleRows(fewerRows)}>
+                                    Show {shownRows - fewerRows} less
+                                </button>
+                            )}
+                            {shownRows < sortedStructures.length && (
+                                <button type="button" className="rows-pager-button" onClick={() => setVisibleRows(moreRows)}>
+                                    Show {moreRows - shownRows} more
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </>
             ) : (
                 <div className="no-results">No APO or HOLO structures found by AHoJ.</div>
             )}

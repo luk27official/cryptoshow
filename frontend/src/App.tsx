@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { useState, useLayoutEffect, useRef } from "react";
+import { CSSProperties, useState, useLayoutEffect, useRef } from "react";
 import Visualization from "./pages/Visualization";
 import HomePage from "./pages/HomePage";
 import ErrorPage from "./pages/ErrorPage";
@@ -31,7 +31,7 @@ function App() {
             <div ref={headerRef} style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 99, width: "100%" }}>
                 <Header />
             </div>
-            <div style={{ paddingTop: `${headerHeight}px` }}>
+            <div style={{ paddingTop: `${headerHeight}px`, "--header-height": `${headerHeight}px` } as CSSProperties}>
                 <Routes>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/viewer" element={<Visualization />} />
