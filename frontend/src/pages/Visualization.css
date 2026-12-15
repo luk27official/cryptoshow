@@ -46,13 +46,7 @@ ul.navigation li {
     }
 }
 
-.left {
-    display: flex;
-    flex-direction: column;
-    width: 50%;
-    position: relative;
-}
-
+.left,
 .right {
     display: flex;
     flex-direction: column;
@@ -60,10 +54,39 @@ ul.navigation li {
     position: relative;
 }
 
+/* The results column scrolls with the page while the viewer column stays in view beside it.
+   When the viewer and its controls are taller than the window, the column scrolls on its
+   own under the pointer, without a visible scrollbar. */
+.left {
+    position: sticky;
+    top: calc(var(--header-height, 0px) + 0.5rem);
+    align-self: flex-start;
+    /* leave room for the 0.5rem top gap plus, below, the container's 2rem padding, its border and
+       #root's 0.5rem padding, so the container end never pushes the column under the header */
+    max-height: calc(100dvh - var(--header-height, 0px) - 3rem - 1px);
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.left::-webkit-scrollbar {
+    display: none;
+}
+
+.left > * {
+    flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
     .left,
     .right {
         width: 100%;
+    }
+
+    .left {
+        position: relative;
+        top: auto;
+        max-height: none;
+        overflow-y: visible;
     }
 }
 
