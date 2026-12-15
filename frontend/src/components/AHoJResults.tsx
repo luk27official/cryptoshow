@@ -10,6 +10,7 @@ import {
     showOneComponentRepresentation,
 } from "./MolstarComponent";
 import FocusButtons from "./molstar/FocusButtons";
+import VisibilityToggle from "./molstar/VisibilityToggle";
 import { attrResidueIds, fetchPocketResidueRows, pairMappedResidues, residuesForStructure, AHoJPocketResidueRow } from "../services/ahojPocketResidues";
 import { LoadedStructure } from "../types";
 import InfoTip from "./InfoTip";
@@ -209,7 +210,8 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
             return;
         }
         const loaded = await withStructure(structure);
-        if (loaded) resetCamera(plugin);
+        // keep the camera when re-showing, so toggling back and forth compares structures in place
+        if (loaded && !existing) resetCamera(plugin);
     };
 
     const renderSortIndicator = (field: SortField) => {
@@ -225,6 +227,7 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                     <table className="ahoj-results-table">
                         <thead>
                             <tr>
+                                <th className="visibility-col" aria-label="Show in viewer"></th>
                                 <th onClick={() => handleSort("pdb_id")} className="sortable">
                                     Structure{renderSortIndicator("pdb_id")}
                                 </th>
@@ -245,7 +248,6 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                     Ligands{renderSortIndicator("ligands")}
                                 </th>
                                 <th>Focus</th>
-                                <th>Viewer</th>
                                 <th>
                                     Animation
                                     <InfoTip label="About the animation">
@@ -268,6 +270,17 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                 const isPreparing = checkStructureEquivalence(loadingStructure, s);
                                 return (
                                 <tr key={`${s.pdb_id}_${s.structure_file}_${s.target_chains.join(",")}_${s.chains.join(",")}_${s.type}_${index}`}>
+                                    <td className="visibility-col">
+                                        <VisibilityToggle
+                                            visible={!!loaded?.isVisible}
+                                            loading={isLoading}
+                                            disabled={!s.structure_file_url}
+                                            name={`${s.pdb_id} ${s.chains.join(",")}`.trim()}
+                                            onToggle={() => {
+                                                void onToggleStructure(s);
+                                            }}
+                                        />
+                                    </td>
                                     <td>
                                         {s.pdb_id.length === 4 ? (
                                             <a href={`https://www.rcsb.org/structure/${s.pdb_id}`} target="_blank" rel="noopener noreferrer">
@@ -321,17 +334,6 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                                 })();
                                             }}
                                         />
-                                    </td>
-                                    <td>
-                                        <button
-                                            className={`load-structure-button ${loaded?.isVisible ? "loaded" : ""}`}
-                                            onClick={() => {
-                                                void onToggleStructure(s);
-                                            }}
-                                            disabled={isLoading || !s.structure_file_url}
-                                        >
-                                            {isLoading ? "Loading..." : loaded?.isVisible ? "Unload" : "Load"}
-                                        </button>
                                     </td>
                                     <td>
                                         {(loaded?.isVisible || isPlaying || isPreparing) && (
