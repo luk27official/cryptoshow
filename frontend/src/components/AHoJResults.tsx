@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AHoJResidueMapping, AHoJResponse, AHoJStructure } from "../types";
-import { usePlugin, useAppContext, useAHoJAnimation, useAHoJStructureLoad } from "../hooks";
+import { usePlugin, useAppContext, useAHoJAnimation, useAHoJStructureLoad, useOverflowRight } from "../hooks";
 import {
     focusLigands,
     focusPocketResidues,
@@ -42,6 +42,8 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
     } = useAHoJAnimation();
     const { loadingKey, structureKey, findLoaded, toggleStructure, showStructure } = useAHoJStructureLoad();
 
+    const [tableContainer, setTableContainer] = useState<HTMLDivElement | null>(null);
+    const tableOverflowsRight = useOverflowRight(tableContainer);
     const [sortField, setSortField] = useState<SortField>("rmsd");
     const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
     const [pocketRows, setPocketRows] = useState<AHoJPocketResidueRow[] | null>(null);
@@ -223,7 +225,10 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
     return (
         <div className="ahoj-results">
             {allStructures.length > 0 ? (
-                <div className="ahoj-results-table-container">
+                <div
+                    ref={setTableContainer}
+                    className={`ahoj-results-table-container${tableOverflowsRight ? " overflows-right" : ""}`}
+                >
                     <table className="ahoj-results-table">
                         <thead>
                             <tr>
@@ -244,7 +249,7 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                 <th onClick={() => handleSort("chains")} className="sortable">
                                     Chains{renderSortIndicator("chains")}
                                 </th>
-                                <th onClick={() => handleSort("ligands")} className="sortable">
+                                <th onClick={() => handleSort("ligands")} className="sortable ligands-col">
                                     Ligands{renderSortIndicator("ligands")}
                                 </th>
                                 <th>Focus</th>
@@ -306,7 +311,7 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                     <td>{s.rmsd ? s.rmsd.toFixed(2) : "N/A"}</td>
                                     <td>{s.sasa ? s.sasa.toFixed(2) : "N/A"}</td>
                                     <td>{s.chains.join(", ")}</td>
-                                    <td>{s.ligands.filter((e) => e !== "").length > 0 ? s.ligands.filter((e) => e !== "").join(", ") : "N/A"}</td>
+                                    <td className="ligands-col">{s.ligands.filter((e) => e !== "").length > 0 ? s.ligands.filter((e) => e !== "").join(", ") : "N/A"}</td>
                                     <td>
                                         <FocusButtons
                                             onPocket={() => {
