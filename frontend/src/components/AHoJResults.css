@@ -2,8 +2,8 @@
     margin-top: 0.75rem;
 }
 
-/* The table scales with this container's width (cqi units below), so it fits the
-   results column on laptop screens instead of pushing the Animation column out of view. */
+/* The table scales with this container's width (cqi units below), so more of it fits the
+   results column on laptop screens. */
 .ahoj-results-table-container {
     container-type: inline-size;
     overflow-x: auto;
@@ -15,9 +15,7 @@
 
 .ahoj-results-table {
     width: 100%;
-    /* separate, not collapse: collapsed borders do not move with sticky cells */
-    border-collapse: separate;
-    border-spacing: 0;
+    border-collapse: collapse;
     font-size: clamp(0.72rem, 1.55cqi, 0.875rem);
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
@@ -60,32 +58,14 @@
     opacity: 1;
 }
 
-/* The eye and Animation columns stay pinned when the table still has to scroll sideways. */
 .ahoj-results-table .visibility-col {
-    position: sticky;
-    left: 0;
-    z-index: 1;
     width: 1%;
     padding-left: 0.4rem;
     padding-right: 0.2rem;
 }
 
-.ahoj-results-table th:last-child,
-.ahoj-results-table td:last-child {
-    position: sticky;
-    right: 0;
-    z-index: 1;
+.ahoj-results-table .animation-col {
     width: 1%;
-}
-
-/* separator only while other columns are scrolled underneath the pinned Animation column */
-.ahoj-results-table-container.overflows-right .ahoj-results-table th:last-child,
-.ahoj-results-table-container.overflows-right .ahoj-results-table td:last-child {
-    box-shadow: inset 1px 0 0 var(--border-color);
-}
-
-.ahoj-results-table tbody td {
-    background-color: var(--bg-secondary);
 }
 
 /* Capped so one long ligand list wraps instead of widening the column for every row. */
@@ -113,7 +93,7 @@
     border-bottom: none;
 }
 
-.ahoj-results-table tbody tr:hover td {
+.ahoj-results-table tbody tr:hover {
     background-color: var(--bg-primary);
 }
 
@@ -167,23 +147,33 @@
     margin-top: 0.5rem;
 }
 
-.show-more-button {
-    display: block;
-    width: 100%;
-    margin-top: 0.75rem;
-    padding: 0.5rem 1rem;
-    background-color: var(--accent-bg-light);
+.rows-pager {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.rows-pager-count {
+    flex: 1;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.rows-pager-button {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 500;
     color: var(--text-secondary);
+    background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: 0.375rem;
     cursor: pointer;
-    font-weight: 500;
-    text-align: center;
-    transition: background-color 0.2s, color 0.2s;
+    transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
 
-.show-more-button:hover {
-    background-color: var(--accent-color);
-    color: white;
+.rows-pager-button:hover {
+    color: var(--accent-color);
     border-color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 8%, transparent);
 }
