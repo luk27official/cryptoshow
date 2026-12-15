@@ -297,10 +297,15 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                                 })();
                                             }}
                                             onLigand={() => {
-                                                void withFocusStructure(s).then(loaded => {
+                                                void (async () => {
+                                                    const rows = pocketRows ?? await ensurePocketRows();
+                                                    const loaded = await withFocusStructure(s);
                                                     if (!loaded) return;
-                                                    focusLigands(plugin, loaded, s.ligands);
-                                                });
+                                                    focusLigands(plugin, loaded, s.ligands, {
+                                                        residueIds: pocketResidueIds(s, rows),
+                                                        numbering: "auth",
+                                                    });
+                                                })();
                                             }}
                                         />
                                     </td>
