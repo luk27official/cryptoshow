@@ -12,6 +12,7 @@ import {
 import FocusButtons from "./molstar/FocusButtons";
 import { attrResidueIds, fetchPocketResidueRows, pairMappedResidues, residuesForStructure, AHoJPocketResidueRow } from "../services/ahojPocketResidues";
 import { LoadedStructure } from "../types";
+import InfoTip from "./InfoTip";
 import "./AHoJResults.css";
 
 interface AHoJResultsProps {
@@ -245,7 +246,18 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                 </th>
                                 <th>Focus</th>
                                 <th>Viewer</th>
-                                <th>Animation</th>
+                                <th>
+                                    Animation
+                                    <InfoTip label="About the animation">
+                                        <p>
+                                            Play shows the AHoJ structure transforming into the query structure,
+                                            which is shown with transparency. Both the pockets and the ligands are kept for clarity.
+                                        </p>
+                                        <p>
+                                            To control the animation, use the button next to the &ldquo;Model&rdquo; label in the 3D viewer.
+                                        </p>
+                                    </InfoTip>
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
