@@ -1,5 +1,5 @@
 import React, { useState, ReactNode } from "react";
-import { LoadedStructure, CryptoBenchResult, defaultAhojColors, defaultComponentRepresentations, defaultQueryColors } from "../types";
+import { AHoJStructure, LoadedStructure, CryptoBenchResult, defaultAhojColors, defaultComponentRepresentations, defaultQueryColors } from "../types";
 import AppContext from "../contexts/AppContext";
 
 interface AppProviderProps {
@@ -14,6 +14,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     const [ahojColors, setAhojColors] = useState(defaultAhojColors);
     const [cryptoBenchResult, setCryptoBenchResult] = useState<CryptoBenchResult | null>(null);
     const [hasAhojEnsemble, setHasAhojEnsemble] = useState(false);
+    const [playingStructure, setPlayingStructure] = useState<AHoJStructure | undefined>(undefined);
+    const [preparingAnimationStructure, setPreparingAnimationStructure] = useState<AHoJStructure | undefined>(undefined);
 
     const value = {
         loadedStructures,
@@ -30,6 +32,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         setCryptoBenchResult,
         hasAhojEnsemble,
         setHasAhojEnsemble,
+        playingStructure,
+        setPlayingStructure,
+        preparingAnimationStructure,
+        setPreparingAnimationStructure,
     };
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
