@@ -28,7 +28,7 @@ const AHoJSection = ({
             </button>
 
             {ahoJJobId && <a href={`https://next.apoholo.cz/job/${ahoJJobId}`} target="_blank" rel="noopener noreferrer" className="job-id">AHoJ Job ID: {ahoJJobId}<span className="job-id-arrow" aria-hidden="true">↗</span></a>}
-            {ahoJJobId && <span className="info">(note that the results table is scrollable)</span>}
+            {ahoJJobId && !ahoJJobResult && <span className="ahoj-wait-note" role="status">The query can take several minutes to finish.</span>}
         </div>
 
         {ahoJJobResult && <AHoJResults ahoJJobResult={ahoJJobResult} />}

@@ -69,8 +69,7 @@
     outline-offset: 2px;
 }
 
-.info {
+.ahoj-wait-note {
     font-size: 0.75rem;
-    font-family: monospace;
     color: var(--text-muted);
 }
