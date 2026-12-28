@@ -60,3 +60,14 @@
     border-color: var(--accent-color);
     color: var(--accent-color);
 }
+
+.focus-button.is-active {
+    border-color: var(--accent-color);
+    background: var(--accent-color);
+    color: white;
+}
+
+.focus-button.is-active:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+}

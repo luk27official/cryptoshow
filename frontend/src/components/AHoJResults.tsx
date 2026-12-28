@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AHoJResidueMapping, AHoJResponse, AHoJStructure } from "../types";
-import { usePlugin, useAppContext, useAHoJAnimation, useAHoJStructureLoad } from "../hooks";
+import { usePlugin, useAppContext, useAHoJAnimation, useAHoJStructureLoad, useFocusKey } from "../hooks";
 import {
     focusLigands,
     focusPocketResidues,
+    isFocusInStructure,
+    ligandFocusKey,
+    pocketFocusKey,
     loadPocketFromResidueIds,
     resetCamera,
     setComponentColor,
@@ -29,6 +32,7 @@ type SortDirection = "asc" | "desc";
 
 const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
     const plugin = usePlugin();
+    const focusKey = useFocusKey();
     const {
         loadedStructures,
         setLoadedStructures,
@@ -219,6 +223,9 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
         if (loaded && !existing) resetCamera(plugin);
     };
 
+    // the structure (or its animation trajectory) that holds the current pocket or ligand focus
+    const focusedStructure = loadedStructures.find(loaded => loaded.ahojStructure && isFocusInStructure(focusKey, loaded));
+
     const shownRows = Math.min(visibleRows, sortedStructures.length);
     const moreRows = Math.min(shownRows + ROWS_PER_PAGE, sortedStructures.length);
     // back to the previous full page, so 909 shown goes to 900, not 859
@@ -279,6 +286,10 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                     const isLoading = loadingKey === structureKey(s);
                                     const isPlaying = checkStructureEquivalence(playingStructure, s);
                                     const isPreparing = checkStructureEquivalence(loadingStructure, s);
+                                    const focused = focusedStructure && checkStructureEquivalence(focusedStructure.ahojStructure, s)
+                                        ? focusedStructure
+                                        : undefined;
+                                    const focusResidueIds = focused ? pocketResidueIds(s, pocketRows) : [];
                                     return (
                                     <tr key={`${s.pdb_id}_${s.structure_file}_${s.target_chains.join(",")}_${s.chains.join(",")}_${s.type}_${index}`}>
                                         <td className="visibility-col">
@@ -333,6 +344,8 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
                                         <td className="ligands-col">{s.ligands.filter((e) => e !== "").length > 0 ? s.ligands.filter((e) => e !== "").join(", ") : "N/A"}</td>
                                         <td>
                                             <FocusButtons
+                                                pocketActive={!!focused && focusKey === pocketFocusKey(focused, focusResidueIds)}
+                                                ligandActive={!!focused && focusKey === ligandFocusKey(focused, s.ligands, focusResidueIds)}
                                                 onPocket={() => {
                                                     void (async () => {
                                                         const rows = pocketRows ?? await ensurePocketRows();

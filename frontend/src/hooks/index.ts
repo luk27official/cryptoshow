@@ -8,3 +8,4 @@ export { useAHoJStructureLoad } from "./useAHoJStructureLoad";
 export { useAppContext } from "./useApp";
 export { usePlugin } from "./usePlugin";
 export { useTheme } from "./useTheme";
+export { useFocusKey } from "./useFocusKey";

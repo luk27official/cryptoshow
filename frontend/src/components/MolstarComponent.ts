@@ -70,6 +70,8 @@ export const initializePlugin = async () => {
         PluginCommands.Canvas3D.SetSettings(MolstarPlugin, { settings: { renderer: { ...renderer, backgroundColor: Color(0x1e1e1e) } } });
     }
 
+    trackFocusSelection(MolstarPlugin);
+
     // Handle fullscreen mode
     MolstarPlugin.layout.events.updated.subscribe(() => {
         const header = document.getElementById("header")!;
@@ -109,11 +111,53 @@ const residueSelection = (residueIds: string[], numbering: ResidueNumbering) => 
 };
 
 let currentFocusKey: string | null = null;
+let currentFocusLoci: Loci | null = null;
+const focusKeyListeners = new Set<() => void>();
+
+const setFocus = (key: string | null, loci: Loci | null) => {
+    currentFocusLoci = loci;
+    if (currentFocusKey === key) return;
+    currentFocusKey = key;
+    focusKeyListeners.forEach(listener => listener());
+};
+
+export const getFocusKey = () => currentFocusKey;
+
+export const subscribeFocusKey = (listener: () => void) => {
+    focusKeyListeners.add(listener);
+    return () => {
+        focusKeyListeners.delete(listener);
+    };
+};
+
+/** Drops the focus once its residues are no longer selected, e.g. deselected in the viewer or unloaded. */
+const trackFocusSelection = (plugin: PluginUIContext) => {
+    setFocus(null, null);
+    const { selection } = plugin.managers.structure;
+    selection.events.changed.subscribe(() => {
+        if (currentFocusLoci && !selection.has(currentFocusLoci)) setFocus(null, null);
+    });
+};
+
+const focusKeyPrefix = (loaded: LoadedStructure) => `${loaded.data.ref}:`;
+
+export const isFocusInStructure = (key: string | null, loaded: LoadedStructure) => {
+    return key !== null && key.startsWith(focusKeyPrefix(loaded));
+};
+
+export const pocketFocusKey = (loaded: LoadedStructure, residueIds: string[]) => {
+    return `${focusKeyPrefix(loaded)}pocket:${residueIds.join(",")}`;
+};
+
+export const ligandFocusKey = (loaded: LoadedStructure, ligandNames: string[] = [], pocketResidueIds: string[] = []) => {
+    const names = ligandNames.filter(name => name.trim() !== "");
+    return `${focusKeyPrefix(loaded)}ligand:${names.join(",")}:${pocketResidueIds.join(",")}`;
+};
 
 const focusSelection = (plugin: PluginUIContext, data: Parameters<typeof Script.getStructureSelection>[1], query: ReturnType<typeof residueSelection>, key: string) => {
     if (currentFocusKey === key) {
         plugin.managers.interactivity.lociSelects.deselectAll();
-        currentFocusKey = null;
+        setFocus(null, null);
         return;
     }
     const selection = Script.getStructureSelection(query, data);
@@ -122,14 +166,13 @@ const focusSelection = (plugin: PluginUIContext, data: Parameters<typeof Script.
     plugin.managers.interactivity.lociSelects.deselectAll();
     plugin.managers.camera.focusLoci(loci);
     plugin.managers.interactivity.lociSelects.select({ loci });
-    currentFocusKey = key;
+    setFocus(key, loci);
 };
 
 export const focusPocketResidues = (plugin: PluginUIContext, loaded: LoadedStructure, residueIds: string[], numbering: ResidueNumbering) => {
     const data = loaded.structure.cell?.obj?.data;
     if (!data || residueIds.length === 0) return;
-    const key = `${loaded.data.ref}:pocket:${numbering}:${residueIds.join(",")}`;
-    focusSelection(plugin, data, residueSelection(residueIds, numbering), key);
+    focusSelection(plugin, data, residueSelection(residueIds, numbering), pocketFocusKey(loaded, residueIds));
 };
 
 // A ligand belongs to a pocket when any of its atoms is this close to a pocket residue.
@@ -168,9 +211,7 @@ export const focusLigands = (plugin: PluginUIContext, loaded: LoadedStructure, l
             "max-radius": LIGAND_POCKET_RADIUS,
         })
         : ligands;
-    const pocketKey = pocketResidueIds.length > 0 ? `:${pocket!.numbering}:${pocketResidueIds.join(",")}` : "";
-    const key = `${loaded.data.ref}:ligand:${names.join(",")}${pocketKey}`;
-    focusSelection(plugin, data, query, key);
+    focusSelection(plugin, data, query, ligandFocusKey(loaded, ligandNames, pocketResidueIds));
 };
 
 /**
@@ -380,6 +421,10 @@ export const setLoadedStructureHidden = (
     hidden: boolean
 ) => {
     setSubtreeVisibility(plugin.state.data, loaded.data.ref, hidden);
+    // a hidden structure must not keep an invisible selection
+    if (hidden && isFocusInStructure(currentFocusKey, loaded)) {
+        plugin.managers.interactivity.lociSelects.deselectAll();
+    }
 };
 
 export const showLoadedStructureRepresentations = async (
