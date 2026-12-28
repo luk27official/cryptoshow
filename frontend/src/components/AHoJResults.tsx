@@ -52,7 +52,7 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
 
     const [visibleRows, setVisibleRows] = useState(ROWS_PER_PAGE);
     const [sortField, setSortField] = useState<SortField>("rmsd");
-    const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+    const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
     const [pocketRows, setPocketRows] = useState<AHoJPocketResidueRow[] | null>(null);
     const pocketRowsRequest = useRef<Promise<AHoJPocketResidueRow[] | null> | null>(null);
 
@@ -64,8 +64,10 @@ const AHoJResults = ({ ahoJJobResult }: AHoJResultsProps) => {
     const sortedStructures = [...allStructures].sort((a, b) => {
         // numbers
         if (sortField === "rmsd" || sortField === "sasa") {
-            const valueA = a[sortField] ?? Number.MAX_VALUE;
-            const valueB = b[sortField] ?? Number.MAX_VALUE;
+            // missing values go last in both directions
+            const missing = sortDirection === "asc" ? Number.MAX_VALUE : -Number.MAX_VALUE;
+            const valueA = a[sortField] ?? missing;
+            const valueB = b[sortField] ?? missing;
             return sortDirection === "asc"
                 ? valueA - valueB
                 : valueB - valueA;
