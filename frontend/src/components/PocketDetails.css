@@ -92,6 +92,7 @@
 
 .code-block {
     position: relative;
+    text-align: left;
     font-family: monospace;
     background-color: var(--accent-bg-light);
     padding: 0.4rem 2.25rem 0.4rem 0.5rem;
