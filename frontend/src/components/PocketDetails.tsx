@@ -7,9 +7,6 @@ interface PocketDetailsProps {
 }
 
 const PocketDetails = ({ pocket }: PocketDetailsProps) => {
-    const predictionString = pocket.prediction.map((e) => e.toFixed(3)).join(", ");
-    const residueIds = pocket.residue_ids.join(", ");
-
     const { cryptoBenchResult } = useAppContext();
     const structureName = cryptoBenchResult!.structure_name;
 
@@ -30,17 +27,32 @@ const PocketDetails = ({ pocket }: PocketDetailsProps) => {
     return (
         <div className="pocket-details">
             <div className="pocket-info">
-                <div className="prediction-values">
-                    <span className="info-label">Residue-level scores:</span>
-                    <span className="info-value">{predictionString}</span>
-                </div>
-                <div className="residue-ids">
-                    <span className="info-label">Residue IDs:</span>
-                    <span className="info-value truncate-text">{residueIds}</span>
-                </div>
+                <details open>
+                    <summary className="pocket-residues-summary">
+                        Residue scores ({pocket.residue_ids.length})
+                    </summary>
+                    <div className="pocket-residues-container">
+                        <table className="pocket-residues-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Residue ID</th>
+                                    <th scope="col">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {pocket.residue_ids.map((residueId, i) => (
+                                    <tr key={i}>
+                                        <td>{residueId}</td>
+                                        <td>{pocket.prediction[i].toFixed(3)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
                 <div className="pymol-export">
                     <span className="info-label">PyMOL visualization:</span>
-                    <span className="info-value code-block">{pymolCommand}</span>
+                    <div className="info-value code-block">{pymolCommand}</div>
                 </div>
             </div>
         </div>
