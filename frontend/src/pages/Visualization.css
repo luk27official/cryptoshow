@@ -35,7 +35,9 @@ ul.navigation li {
 
 .viewer-3d {
     border: 1px solid var(--accent-color);
-    height: 37.5rem;
+    /* Shrinks on laptop screens so the controls below stay visible: the column's height (see .left)
+       minus 11.75rem for the collapsed controls and the margins. */
+    height: clamp(20rem, 100dvh - var(--header-height, 0px) - 3rem - 11.75rem, 37.5rem);
     position: relative;
     margin: 0.625rem;
 }
@@ -96,6 +98,33 @@ ul.navigation li {
 .molstar-expanded .right,
 .molstar-expanded .left > :not(.viewer-3d) {
     display: none;
+}
+
+/* In portrait windows Mol* moves its side panels below the structures and reserves a fixed 361px for
+   them, which leaves almost nothing of our viewer. Share the height evenly instead... */
+@media (orientation: portrait) and (max-width: 1000px) {
+    #molstar-component .msp-layout-standard-reactive > :not(.msp-layout-hide-left.msp-layout-hide-right) > .msp-layout-main {
+        bottom: 50%;
+    }
+
+    #molstar-component .msp-layout-standard-reactive .msp-layout-left,
+    #molstar-component .msp-layout-standard-reactive .msp-layout-right {
+        height: 50%;
+    }
+}
+
+/* ...and while only the collapsed left panel is there, keep it as a strip beside the structures. */
+@media (orientation: portrait) {
+    #molstar-component .msp-plugin-content > .msp-layout-hide-top.msp-layout-collapse-left.msp-layout-hide-right > .msp-layout-main {
+        bottom: 0;
+        left: 32px;
+    }
+
+    #molstar-component .msp-plugin-content > .msp-layout-hide-top.msp-layout-collapse-left.msp-layout-hide-right > .msp-layout-left {
+        top: 0;
+        height: auto;
+        border-top: none;
+    }
 }
 
 .msp-plugin .msp-plugin-content {

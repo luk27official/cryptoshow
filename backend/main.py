@@ -72,7 +72,7 @@ def generate_openapi_schema():
     """
     schema = get_openapi(
         title="CryptoShow API",
-        version="1.2.1",
+        version="1.3.0",
         description="CryptoShow API",
         routes=app.routes,
     )

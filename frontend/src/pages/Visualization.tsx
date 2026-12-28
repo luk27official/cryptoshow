@@ -161,7 +161,7 @@ function VisualizationContent() {
 
     return (
         <div>
-            <h2 className="viewer-heading">3D Structure Viewer: {cryptoBenchResult.structure_name}</h2>
+            <h2 className="viewer-heading">Predicted pockets for {cryptoBenchResult.structure_name === "custom" ? "uploaded structure" : cryptoBenchResult.structure_name}</h2>
             <div className="viewer-container">
                 <ViewerColumn>
                     <div className="viewer-3d" id="molstar-component"></div>

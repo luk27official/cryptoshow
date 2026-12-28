@@ -4,22 +4,25 @@
     padding-left: 1.5rem;
 }
 
+/* The table and the PyMOL command sit side by side; the command wraps below when space runs out. */
 .pocket-info {
     display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1.5rem;
     font-size: 0.875rem;
 }
 
-.pocket-residues-summary {
+.pocket-details-summary {
     width: fit-content;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     font-weight: 500;
     color: var(--text-secondary);
 }
 
-.pocket-residues-summary:hover {
+.pocket-details-summary:hover {
     color: var(--accent-color);
 }
 
@@ -72,26 +75,22 @@
 }
 
 .pymol-export {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: baseline;
-}
-
-.info-label {
-    font-weight: 500;
-    color: var(--text-secondary);
+    flex: 1 1 9rem;
+    min-width: 0;
 }
 
 .info-value {
     word-break: break-word;
     overflow-wrap: break-word;
     max-width: 100%;
+    box-sizing: border-box;
     color: var(--text-primary);
 }
 
 .code-block {
     position: relative;
+    width: fit-content;
+    margin-top: 0.5rem;
     text-align: left;
     font-family: monospace;
     background-color: var(--accent-bg-light);
