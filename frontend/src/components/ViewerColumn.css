@@ -1,0 +1,57 @@
+/* Zero height, so the buttons float over the column without moving its content. */
+.viewer-jump {
+    position: sticky;
+    z-index: 10; /* above the Mol* viewer */
+    display: flex;
+    justify-content: center;
+    height: 0;
+}
+
+.viewer-jump-top {
+    top: 0;
+    align-items: flex-start;
+}
+
+.viewer-jump-bottom {
+    align-items: flex-end;
+}
+
+.viewer-jump-button {
+    margin: 0.5rem 0;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 0.125rem 0.5rem var(--hover-shadow);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+
+/* Each button shows only while the pointer is over its own part of the column. The button floats
+   above that part, so hovering the button itself has to keep it shown too. */
+.left:has(.viewer-3d:hover) .viewer-jump-top .viewer-jump-button,
+.left:has(.molstar-controls-container:hover) .viewer-jump-bottom .viewer-jump-button,
+.viewer-jump-button:hover,
+.viewer-jump-button:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Touch screens have no hover, so the buttons are always shown there. */
+@media (hover: none) {
+    .viewer-jump-button {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+.viewer-jump-button:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}

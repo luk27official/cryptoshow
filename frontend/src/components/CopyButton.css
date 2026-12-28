@@ -1,0 +1,41 @@
+.copy-button {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.25rem;
+    display: flex;
+    padding: 0.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.25rem;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.copy-host:hover .copy-button,
+.copy-button:focus-visible,
+.copy-button.copied,
+.copy-button.failed {
+    opacity: 1;
+}
+
+/* Touch screens have no hover, so the button is always shown there. */
+@media (hover: none) {
+    .copy-button {
+        opacity: 1;
+    }
+}
+
+.copy-button:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+.copy-button.copied {
+    color: #27ae60;
+}
+
+.copy-button.failed {
+    color: #e74c3c;
+}

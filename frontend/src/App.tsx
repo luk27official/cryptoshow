@@ -12,7 +12,8 @@ function App() {
 
     useLayoutEffect(() => {
         const updateHeight = () => {
-            if (headerRef.current) {
+            // The height is 0 while Mol* fullscreen hides the header; keep the last one so the page does not shift.
+            if (headerRef.current?.offsetHeight) {
                 setHeaderHeight(headerRef.current.offsetHeight);
             }
         };

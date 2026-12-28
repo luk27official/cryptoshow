@@ -1,5 +1,5 @@
 export { useTaskSubmission } from "./useTaskSubmission";
-export { useWebSocketTask, useLocalStorage } from "./useWebSocketAndStorage";
+export { useLocalStorage } from "./useLocalStorage";
 export { useAHoJService } from "./useAHoJService";
 export { useAHoJConfiguration } from "./useAHoJConfiguration";
 export { useMolstarControls } from "./useMolstarControls";
@@ -8,3 +8,4 @@ export { useAHoJStructureLoad } from "./useAHoJStructureLoad";
 export { useAppContext } from "./useApp";
 export { usePlugin } from "./usePlugin";
 export { useTheme } from "./useTheme";
+export { useFocusKey } from "./useFocusKey";

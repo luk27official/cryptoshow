@@ -1,5 +1,6 @@
 import { Pocket } from "../types";
 import { useAppContext } from "../hooks";
+import CopyButton from "./CopyButton";
 import "./PocketDetails.css";
 
 interface PocketDetailsProps {
@@ -7,11 +8,11 @@ interface PocketDetailsProps {
 }
 
 const PocketDetails = ({ pocket }: PocketDetailsProps) => {
-    const predictionString = pocket.prediction.map((e) => e.toFixed(3)).join(", ");
-    const residueIds = pocket.residue_ids.join(", ");
-
     const { cryptoBenchResult } = useAppContext();
     const structureName = cryptoBenchResult!.structure_name;
+
+    const scores = pocket.prediction.map((e) => e.toFixed(3)).join(", ");
+    const residuesText = `Residue-level scores: ${scores}\nResidue IDs: ${pocket.residue_ids.join(", ")}`;
 
     const residuesByChain: { [key: string]: string[]; } = {};
     pocket.residue_ids.forEach(residueId => {
@@ -30,17 +31,41 @@ const PocketDetails = ({ pocket }: PocketDetailsProps) => {
     return (
         <div className="pocket-details">
             <div className="pocket-info">
-                <div className="prediction-values">
-                    <span className="info-label">Residue-level scores:</span>
-                    <span className="info-value">{predictionString}</span>
-                </div>
-                <div className="residue-ids">
-                    <span className="info-label">Residue IDs:</span>
-                    <span className="info-value truncate-text">{residueIds}</span>
-                </div>
+                <details open>
+                    <summary className="pocket-residues-summary">
+                        Residue scores ({pocket.residue_ids.length})
+                    </summary>
+                    <div className="pocket-residues-container copy-host">
+                        <table className="pocket-residues-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Residue ID</th>
+                                    <th scope="col">
+                                        Score
+                                        <CopyButton
+                                            text={residuesText}
+                                            title="Copy the scores and residue IDs as comma-separated lists"
+                                        />
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {pocket.residue_ids.map((residueId, i) => (
+                                    <tr key={i}>
+                                        <td>{residueId}</td>
+                                        <td>{pocket.prediction[i].toFixed(3)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
                 <div className="pymol-export">
                     <span className="info-label">PyMOL visualization:</span>
-                    <span className="info-value code-block">{pymolCommand}</span>
+                    <div className="info-value code-block copy-host">
+                        {pymolCommand}
+                        <CopyButton text={pymolCommand} title="Copy the PyMOL selection command" />
+                    </div>
                 </div>
             </div>
         </div>

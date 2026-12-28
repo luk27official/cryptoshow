@@ -21,7 +21,7 @@ import os
 import shutil
 
 from .tasks import celery_app
-from .utils import get_existing_result, generate_random_folder_name, download_cif_file
+from .utils import get_existing_result, generate_random_folder_name, download_cif_file, get_results_download_name
 from .commons import JOBS_BASE_PATH
 from celery.result import AsyncResult
 
@@ -281,7 +281,9 @@ def get_file(
     path = os.path.join(JOBS_BASE_PATH, task_hash, filename)
 
     if os.path.exists(path):
-        return FileResponse(path, filename=filename, media_type="application/octet-stream")
+        # the archive is stored as results.zip for every job, so give the user a distinguishable name
+        download_name = get_results_download_name(os.path.dirname(path)) if filename == "results.zip" else filename
+        return FileResponse(path, filename=download_name, media_type="application/octet-stream")
 
     return JSONResponse(status_code=404, content={"error": f"File not found: {path}"})
 

@@ -1,8 +1,8 @@
 import React from "react";
 import { Pocket } from "../types";
 import { getColorString } from "../utils";
-import { useAppContext, usePlugin } from "../hooks";
-import { focusLigands, focusPocketResidues, resolveResidueNumbering } from "./MolstarComponent";
+import { useAppContext, useFocusKey, usePlugin } from "../hooks";
+import { focusLigands, focusPocketResidues, ligandFocusKey, pocketFocusKey, resolveResidueNumbering } from "./MolstarComponent";
 import FocusButtons from "./molstar/FocusButtons";
 import "./PocketHeader.css";
 
@@ -14,6 +14,7 @@ interface PocketHeaderProps {
 
 const PocketHeader = ({ pocket, isExpanded, toggleExpand }: PocketHeaderProps) => {
     const plugin = usePlugin();
+    const focusKey = useFocusKey();
     const { loadedStructures, cryptoBenchResult } = useAppContext();
     const queryStructure = loadedStructures.find(structure => !structure.ahojStructure);
 
@@ -42,7 +43,12 @@ const PocketHeader = ({ pocket, isExpanded, toggleExpand }: PocketHeaderProps) =
             <span className="pocket-id" style={{ color: getColorString(pocket.pocket_id) }}>
                 Pocket {pocket.pocket_id}
             </span>
-            <FocusButtons onPocket={zoomToPocket} onLigand={zoomToLigand} />
+            <FocusButtons
+                onPocket={zoomToPocket}
+                onLigand={zoomToLigand}
+                pocketActive={!!queryStructure && focusKey === pocketFocusKey(queryStructure, pocket.residue_ids)}
+                ligandActive={!!queryStructure && focusKey === ligandFocusKey(queryStructure, [], pocket.residue_ids)}
+            />
         </div>
         <span className="prediction-score">
             Score: {pocket.average_prediction.toFixed(3)}

@@ -1,14 +1,15 @@
 import "./MolstarControls.css";
 import { RepresentationChange, StructureComponentType, StructureControlTarget } from "../types";
-import { usePlugin, useAppContext, useMolstarControls } from "../hooks";
+import { usePlugin, useAppContext, useFocusKey, useMolstarControls } from "../hooks";
 import RepresentationSelect from "./molstar/RepresentationSelect";
 import FocusButtons from "./molstar/FocusButtons";
-import { focusLigands, focusPocketResidues, resolveResidueNumbering } from "./MolstarComponent";
+import { focusLigands, focusPocketResidues, ligandFocusKey, pocketFocusKey, resolveResidueNumbering } from "./MolstarComponent";
 
 const controlComponents: StructureComponentType[] = ["chain", "pocket", "ligand"];
 
 function MolstarControls() {
     const plugin = usePlugin();
+    const focusKey = useFocusKey();
     const {
         loadedStructures,
         setLoadedStructures,
@@ -61,6 +62,11 @@ function MolstarControls() {
 
     const multipleStructuresLoaded = loadedStructures.filter(structure => structure.isVisible && structure.ahojStructure).length > 0;
 
+    const query = loadedStructures.find(structure => !structure.ahojStructure);
+    const topPocket = cryptoBenchResult
+        ? [...cryptoBenchResult.pockets].sort((a, b) => b.average_prediction - a.average_prediction)[0]
+        : undefined;
+
     const renderGroup = (target: StructureControlTarget, title: string) => {
         const representations = target === "query" ? queryRepresentations : ahojRepresentations;
         const colors = target === "query" ? queryColors : ahojColors;
@@ -70,14 +76,11 @@ function MolstarControls() {
                     <span>{title}</span>
                     {target === "query" && (
                         <FocusButtons
+                            pocketActive={!!query && !!topPocket && focusKey === pocketFocusKey(query, topPocket.residue_ids)}
+                            ligandActive={!!query && focusKey === ligandFocusKey(query)}
                             pocketTitle="Zoom to the top-scoring pocket. Click again to clear."
                             onPocket={() => {
-                                const query = loadedStructures.find(structure => !structure.ahojStructure);
-                                if (!query || !cryptoBenchResult) return;
-                                const topPocket = [...cryptoBenchResult.pockets].sort(
-                                    (a, b) => b.average_prediction - a.average_prediction
-                                )[0];
-                                if (!topPocket) return;
+                                if (!query || !cryptoBenchResult || !topPocket) return;
                                 const structureData = query.structure.cell?.obj?.data;
                                 const numbering = resolveResidueNumbering(
                                     plugin,
@@ -88,7 +91,6 @@ function MolstarControls() {
                                 focusPocketResidues(plugin, query, topPocket.residue_ids, numbering);
                             }}
                             onLigand={() => {
-                                const query = loadedStructures.find(structure => !structure.ahojStructure);
                                 if (!query) return;
                                 focusLigands(plugin, query);
                             }}
