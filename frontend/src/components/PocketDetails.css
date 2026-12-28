@@ -50,6 +50,8 @@
 
 .pocket-residues-table th:last-child,
 .pocket-residues-table td:last-child {
+    /* Leaves room for the copy button in the header. */
+    padding-right: 2.5rem;
     text-align: right;
 }
 
@@ -89,9 +91,10 @@
 }
 
 .code-block {
+    position: relative;
     font-family: monospace;
     background-color: var(--accent-bg-light);
-    padding: 0.4rem 0.5rem;
+    padding: 0.4rem 2.25rem 0.4rem 0.5rem;
     border-radius: 0.25rem;
     font-size: 0.85em;
     color: var(--text-secondary);

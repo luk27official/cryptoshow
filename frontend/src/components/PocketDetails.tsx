@@ -1,5 +1,6 @@
 import { Pocket } from "../types";
 import { useAppContext } from "../hooks";
+import CopyButton from "./CopyButton";
 import "./PocketDetails.css";
 
 interface PocketDetailsProps {
@@ -9,6 +10,9 @@ interface PocketDetailsProps {
 const PocketDetails = ({ pocket }: PocketDetailsProps) => {
     const { cryptoBenchResult } = useAppContext();
     const structureName = cryptoBenchResult!.structure_name;
+
+    const scores = pocket.prediction.map((e) => e.toFixed(3)).join(", ");
+    const residuesText = `Residue-level scores: ${scores}\nResidue IDs: ${pocket.residue_ids.join(", ")}`;
 
     const residuesByChain: { [key: string]: string[]; } = {};
     pocket.residue_ids.forEach(residueId => {
@@ -31,12 +35,18 @@ const PocketDetails = ({ pocket }: PocketDetailsProps) => {
                     <summary className="pocket-residues-summary">
                         Residue scores ({pocket.residue_ids.length})
                     </summary>
-                    <div className="pocket-residues-container">
+                    <div className="pocket-residues-container copy-host">
                         <table className="pocket-residues-table">
                             <thead>
                                 <tr>
                                     <th scope="col">Residue ID</th>
-                                    <th scope="col">Score</th>
+                                    <th scope="col">
+                                        Score
+                                        <CopyButton
+                                            text={residuesText}
+                                            title="Copy the scores and residue IDs as comma-separated lists"
+                                        />
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -52,7 +62,10 @@ const PocketDetails = ({ pocket }: PocketDetailsProps) => {
                 </details>
                 <div className="pymol-export">
                     <span className="info-label">PyMOL visualization:</span>
-                    <div className="info-value code-block">{pymolCommand}</div>
+                    <div className="info-value code-block copy-host">
+                        {pymolCommand}
+                        <CopyButton text={pymolCommand} title="Copy the PyMOL selection command" />
+                    </div>
                 </div>
             </div>
         </div>
