@@ -35,7 +35,9 @@ ul.navigation li {
 
 .viewer-3d {
     border: 1px solid var(--accent-color);
-    height: 37.5rem;
+    /* Shrinks on laptop screens so the controls below stay visible: the column's height (see .left)
+       minus 11.75rem for the collapsed controls and the margins. */
+    height: clamp(20rem, 100dvh - var(--header-height, 0px) - 3rem - 11.75rem, 37.5rem);
     position: relative;
     margin: 0.625rem;
 }
