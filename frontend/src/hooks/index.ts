@@ -1,5 +1,5 @@
 export { useTaskSubmission } from "./useTaskSubmission";
-export { useWebSocketTask, useLocalStorage } from "./useWebSocketAndStorage";
+export { useLocalStorage } from "./useLocalStorage";
 export { useAHoJService } from "./useAHoJService";
 export { useAHoJConfiguration } from "./useAHoJConfiguration";
 export { useMolstarControls } from "./useMolstarControls";

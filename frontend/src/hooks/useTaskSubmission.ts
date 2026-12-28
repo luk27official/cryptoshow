@@ -5,7 +5,6 @@ import { getApiUrl } from "../utils";
 export const useTaskSubmission = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [resultStatus, setResultStatus] = useState("");
-    const [taskId, setTaskId] = useState("");
 
     const submitPDBTask = useCallback(async (pdbCode: string): Promise<TaskStatus> => {
         const response = await fetch(getApiUrl("/calculate"), {
@@ -67,7 +66,6 @@ export const useTaskSubmission = () => {
                 return;
             }
 
-            setTaskId(data.task_id!);
             return data.task_id!;
         } catch (error) {
             setResultStatus("Error submitting request, " + error);
@@ -79,10 +77,7 @@ export const useTaskSubmission = () => {
     return {
         isLoading,
         resultStatus,
-        taskId,
         submitTask,
-        fetchTaskStatus,
-        setResultStatus,
-        setTaskId
+        fetchTaskStatus
     };
 };

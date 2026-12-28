@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useTaskSubmission, useWebSocketTask, useLocalStorage } from "../hooks";
-import { TaskStatus, CryptoBenchResult } from "../types";
+import { useNavigate } from "react-router-dom";
+import { useTaskSubmission, useLocalStorage } from "../hooks";
 
 import "./HomePage.css";
 import InputTable from "../components/InputTable";
@@ -9,38 +9,15 @@ function HomePage() {
     const [pdbCode, setPdbCode] = useState("");
     const [fileData, setFileData] = useState<File | null>(null);
 
-    const { isLoading, resultStatus, taskId, submitTask, setResultStatus } = useTaskSubmission();
-    const { createWebSocket } = useWebSocketTask();
-    const { addCompletedTask, getLastFiveCompletedTasks } = useLocalStorage();
-
-    const handleWebSocketMessages = (taskId: string) => {
-        const ws = createWebSocket(taskId);
-
-        ws.onmessage = (event: MessageEvent) => {
-            const data: TaskStatus = event.data ? JSON.parse(event.data) : { "status": "unknown" };
-
-            if (data.status === "SUCCESS") {
-                setResultStatus("Success.");
-                const { task_id, structure_name } = data.result as CryptoBenchResult;
-                addCompletedTask(task_id, structure_name);
-                ws.close();
-            } else if (data.status === "FAILURE") {
-                let error = data.error ?? data.result as string ?? "Unknown error.";
-                error += "\nAn error occured. Please, consider reporting this issue via GitHub.";
-                setResultStatus(error);
-                ws.close();
-            } else if (data.status === "PROGRESS" || data.status === "PENDING") {
-                setResultStatus(data.error ?? (data.result as CryptoBenchResult)?.status ?? data.result as string ?? "Processing structure...");
-            } else {
-                setResultStatus("Unknown status: " + data.status);
-            }
-        };
-    };
+    const navigate = useNavigate();
+    const { isLoading, resultStatus, submitTask } = useTaskSubmission();
+    const { getLastFiveCompletedTasks } = useLocalStorage();
 
     const handleSubmit = async () => {
         const submittedTaskId = await submitTask(pdbCode, fileData);
         if (submittedTaskId) {
-            handleWebSocketMessages(submittedTaskId);
+            // the viewer shows the progress and then the results; `submitted` makes it remember the finished task
+            navigate(`/viewer?id=${submittedTaskId}`, { state: { submitted: true } });
         }
     };
 
@@ -66,18 +43,10 @@ function HomePage() {
                     />
                 </div>
             </div>
-            {!taskId && resultStatus &&
+            {resultStatus &&
                 <div className="card">
                     <h3>Task Status</h3>
                     <pre>{resultStatus}</pre>
-                </div>
-            }
-            {taskId && resultStatus &&
-                <div className="card">
-                    <h3>Task Status</h3>
-                    <pre>Task ID: {taskId}</pre>
-                    <p>{resultStatus}</p>
-                    {resultStatus === "Success." && <a href={`./viewer?id=${taskId}`}>View 3D Structure</a>}
                 </div>
             }
             {lastCompletedTasks.length > 0 && <div className="card">
