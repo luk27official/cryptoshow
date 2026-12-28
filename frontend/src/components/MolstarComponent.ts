@@ -72,10 +72,25 @@ export const initializePlugin = async () => {
 
     trackFocusSelection(MolstarPlugin);
 
-    // Handle fullscreen mode
+    // Handle fullscreen mode: the class hides the rest of the page (see Visualization.css).
+    // Hiding shortens the page, which loses the scroll positions, so they are put back on exit.
+    const viewerColumn = wrapper.parentElement!;
+    let pageScroll = 0;
+    let columnScroll = 0;
     MolstarPlugin.layout.events.updated.subscribe(() => {
-        const header = document.getElementById("header")!;
-        header.style.display = MolstarPlugin.layout.state.isExpanded ? "none" : "flex";
+        const { isExpanded } = MolstarPlugin.layout.state;
+        if (isExpanded === document.body.classList.contains("molstar-expanded")) return;
+
+        if (isExpanded) {
+            // Mol* has already pinned the body by now, so the page position comes from what it saved.
+            pageScroll = MolstarPlugin.layout["rootState"]?.scrollTop ?? 0;
+            columnScroll = viewerColumn.scrollTop;
+        }
+        document.body.classList.toggle("molstar-expanded", isExpanded);
+        if (!isExpanded) {
+            viewerColumn.scrollTop = columnScroll;
+            document.scrollingElement!.scrollTop = pageScroll;
+        }
     });
 
     return MolstarPlugin;

@@ -90,6 +90,14 @@ ul.navigation li {
     }
 }
 
+/* Mol* in fullscreen: hide everything else, so nothing shows through or stays focusable behind it. */
+.molstar-expanded #header,
+.molstar-expanded .viewer-heading,
+.molstar-expanded .right,
+.molstar-expanded .left > :not(.viewer-3d) {
+    display: none;
+}
+
 .msp-plugin .msp-plugin-content {
     z-index: 9;
 }

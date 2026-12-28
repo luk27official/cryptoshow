@@ -141,7 +141,7 @@ function VisualizationContent() {
 
     return (
         <div>
-            <h2>3D Structure Viewer: {cryptoBenchResult.structure_name}</h2>
+            <h2 className="viewer-heading">3D Structure Viewer: {cryptoBenchResult.structure_name}</h2>
             <div className="viewer-container">
                 <div className="left">
                     <div className="viewer-3d" id="molstar-component"></div>
