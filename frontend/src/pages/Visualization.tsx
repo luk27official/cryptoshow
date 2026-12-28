@@ -10,6 +10,7 @@ import { useAppContext, useLocalStorage } from "../hooks";
 import "./Visualization.css";
 import ResultTable from "../components/ResultTable";
 import MolstarControls from "../components/MolstarControls";
+import ViewerColumn from "../components/ViewerColumn";
 
 function VisualizationContent() {
     const {
@@ -162,12 +163,12 @@ function VisualizationContent() {
         <div>
             <h2 className="viewer-heading">3D Structure Viewer: {cryptoBenchResult.structure_name}</h2>
             <div className="viewer-container">
-                <div className="left">
+                <ViewerColumn>
                     <div className="viewer-3d" id="molstar-component"></div>
                     {plugin && <PluginProvider plugin={plugin}>
                         <MolstarControls />
                     </PluginProvider>}
-                </div>
+                </ViewerColumn>
                 <div className="right">
                     {cryptoBenchResult && plugin && (
                         <PluginProvider plugin={plugin}>
