@@ -1,10 +1,12 @@
 import hashlib
 import uuid
 import os
+import re
 import json
 import shutil
 import requests
 
+from datetime import datetime, timezone
 from typing import TypedDict
 import biotite.database.rcsb as rcsb
 from Bio.PDB.PDBIO import Select
@@ -99,6 +101,31 @@ def get_existing_result(file_path: str):
             return None
 
     return None
+
+
+def get_results_download_name(job_path: str) -> str:
+    """Build a descriptive file name for the results archive of a job.
+
+    The name has the format 'cryptoshow_<structure name>_<timestamp>.zip',
+    where the timestamp is the time (UTC) when the results were computed.
+
+    Args:
+        job_path: The path to the job directory containing 'results.json'.
+
+    Returns:
+        The file name, or 'results.zip' if the results cannot be read.
+    """
+    results_path = os.path.join(job_path, "results.json")
+
+    try:
+        with open(results_path, "r") as f:
+            structure_name = str(json.load(f)["structure_name"])
+        computed_at = datetime.fromtimestamp(os.path.getmtime(results_path), timezone.utc)
+    except (OSError, ValueError, KeyError, TypeError):
+        return "results.zip"
+
+    safe_name = re.sub(r"[^A-Za-z0-9-]+", "_", structure_name).strip("_") or "structure"
+    return f"cryptoshow_{safe_name}_{computed_at:%Y-%m-%d_%H-%M-%S}_UTC.zip"
 
 
 def download_cif_file(pdb_id: str, tmp_dir: str = "") -> str:
