@@ -32,7 +32,7 @@ const PocketDetails = ({ pocket }: PocketDetailsProps) => {
         <div className="pocket-details">
             <div className="pocket-info">
                 <details open>
-                    <summary className="pocket-residues-summary">
+                    <summary className="pocket-details-summary">
                         Residue scores ({pocket.residue_ids.length})
                     </summary>
                     <div className="pocket-residues-container copy-host">
@@ -60,13 +60,13 @@ const PocketDetails = ({ pocket }: PocketDetailsProps) => {
                         </table>
                     </div>
                 </details>
-                <div className="pymol-export">
-                    <span className="info-label">PyMOL visualization:</span>
+                <details open className="pymol-export">
+                    <summary className="pocket-details-summary">PyMOL visualization</summary>
                     <div className="info-value code-block copy-host">
                         {pymolCommand}
                         <CopyButton text={pymolCommand} title="Copy the PyMOL selection command" />
                     </div>
-                </div>
+                </details>
             </div>
         </div>
     );
