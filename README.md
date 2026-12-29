@@ -1,58 +1,52 @@
 # CryptoShow
 
-CryptoShow is an application for detection of protein binding sites utilizing the [CryptoBench model](https://github.com/skrhakv/TinyCryptobench) and [ESM-2 embeddings](https://github.com/facebookresearch/esm).
+[![web](https://img.shields.io/badge/web-cryptoshow.cz-blue.svg)](https://cryptoshow.cz)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![model paper](https://img.shields.io/badge/model-paper-blue.svg)](https://doi.org/10.1145/3765612.3767221)
 
-## Build
+CryptoShow is a web application for predicting and visualizing **cryptic binding sites** in protein structures. Cryptic sites stay hidden in a protein's unbound conformation and only appear when the protein reshapes upon ligand binding or through its own dynamics, so general binding-site predictors such as [PrankWeb](https://prankweb.cz/) / [P2Rank](https://github.com/rdk/p2rank), might miss those sites.
 
-Build using Docker: `docker compose --profile <cpu/gpu> build` or `docker buildx bake <cpu/gpu>` (experimental). Make sure to specify `--profile gpu` to run with CUDA or `--profile cpu` to run on CPU.
+CryptoShow runs on top of a [finetuned ESM-2 protein language model](https://doi.org/10.1145/3765612.3767221) trained on the [CryptoBench](https://doi.org/10.1093/bioinformatics/btae745) dataset to predict cryptic binding residues. If other conformations of the queried protein exist in the PDB, CryptoShow fetches them through [AHoJ-DB](https://apoholo.cz/) and shows a simple interpolated trajectory between them (see the [AHoJ-DB integration docs](docs/ahoj-db.md)).
 
-For monitoring, also include `--profile monitoring`.
+<p align="center">
+  <img src="frontend/public/mcl-1.gif" alt="Cryptic binding site opening in MCL-1" />
+</p>
 
-## Run
+> The cryptic binding site of MCL-1 (PDB [4ZBF](https://www.rcsb.org/structure/4ZBF), ligand 4M7), a cancer drug target, [opens when two helices shift](https://pubmed.ncbi.nlm.nih.gov/23244564/), so standard tools like P2Rank do not find it in the ligand-free state, whereas CryptoShow identifies it. The original closed state is shown in transparent green for comparison; the ligand was removed for clarity.
 
-To run the Docker Compose, use `docker compose --profile <cpu/gpu> up`.
+## Features
 
-The frontend is available at `localhost:80`.
+- Residue-level prediction of cryptic binding sites
+- Interactive 3D visualization in the browser ([Mol*](https://molstar.org/))
+- Retrieval of alternative apo/holo conformations from [AHoJ-DB](docs/ahoj-db.md)
+- Interpolated trajectory between conformations
 
-For SSL, set `ENABLE_SSL=true`, `CERTBOT_ENABLED=true`, `DOMAIN` and `CERTBOT_EMAIL` in your `.env` and add `--profile certbot` when starting. Certbot will automatically obtain and renew Let's Encrypt certificates inside Docker.
+## Tech stack
 
-Also, when developing behind a proxy, change the `HTTP_PROXY` and `HTTPS_PROXY` env variables.
+- **Frontend:** React + TypeScript + Vite, [Mol*](https://molstar.org/) viewer
+- **Backend:** FastAPI + Celery (CPU/GPU workers), Redis
+- **Model:** finetuned ESM-2 model
+- **Infrastructure:** Docker Compose, Flower, Prometheus + Grafana
 
-## Local Frontend Development
+## Quick start
 
-See `frontend/README.md`.
+```sh
+docker compose --profile <cpu/gpu> up --build
+```
 
-## Local Backend Development
+The frontend is then available at `localhost:80`. For full build, run, deployment, SSL, monitoring, and maintenance instructions, see **[docs/installation.md](docs/installation.md)**.
 
-See `backend/README.md`.
+## Documentation
 
-## Deployment
+- [Installation & deployment](docs/installation.md)
+- [AHoJ-DB integration](docs/ahoj-db.md)
+- Local frontend development: [`frontend/README.md`](frontend/README.md)
+- Local backend development: [`backend/README.md`](backend/README.md)
 
-1. Install Docker
-2. Create `.env` and set up the vars (for SSL, see the instructions above)
-3. Enable ports in firewall (`sudo ufw allow 443`, `sudo ufw allow 80`)
-4. Set up the permissions for the user `2727`, i.e. `sudo chown -R 2727:2727 ./data`. Optionally, customize the `UID` and `GID` env vars.
-5. Run Docker
-6. Optionally, set up the continuous deployment (see `.github/workflows/production-deploy.yml`, make sure that the user is in the `docker` group and that `sudo chown root:docker /var/run/docker.sock && sudo chmod 660 /var/run/docker.sock`)
-7. Optionally, set up monitoring credentials by creating the `.htpasswd` file (`sudo apt install apache2-utils`, `htpasswd -c ./frontend/monitoring.htpasswd admin`)
-8. If you run on Linux, make sure `./data/monitoring/grafana` and `./data/monitoring/prometheus` are writable by Docker.
+## Contact us
 
-## Technical Requirements
+Have questions or suggestions? Feel free to [open an issue](https://github.com/cusbg/cryptoshow/issues)!
 
-- RAM: minimum 32 GB, preferred 64 GB
-- CPU: minimum 8 cores, preferred 8+ cores
-- OS: anything running Docker (preferrably Linux)
-- disk: depends on number of processed structures
+## License
 
-## Maintenance Mode
-
-To toggle the maintenance mode, create/delete the `./frontend/maintenance/maintenance.flag` file (the file can be empty).
-
-## Monitoring
-
-After setting up the monitoring credentials (see Deployment), you can access the monitoring services via `localhost/grafana` and `localhost/flower`.
-Grafana dashboards, users, and Prometheus metrics are stored under `./data/monitoring`, so they persist across normal redeploys.
-
-## TLDR
-
-`docker-compose --profile <gpu/cpu> up --build`, `localhost:80/443`
+Licensed under the [MIT license](LICENSE).
