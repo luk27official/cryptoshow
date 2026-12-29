@@ -19,14 +19,7 @@ function AboutPage() {
         <div className="about-container">
             <h2>About CryptoShow (v{packageJson.version})</h2>
 
-            {/* TODO(about): review/replace the drafted Overview text below. */}
             <h3>Overview</h3>
-            <p>
-                Proteins are the building blocks of living organisms, and they carry out their functions by
-                interacting with other molecules. Many of these interactions involve small molecules, the same
-                class of molecules that make up the majority of today's drugs. These molecules bind at specific
-                locations known as binding sites, often called targets in drug discovery.
-            </p>
             <p>
                 Some binding sites are not visible in a protein's unbound conformation and only show up when the protein
                 reshapes upon ligand binding or through its own dynamics. These hidden binding sites (often called <i>cryptic</i>) can turn proteins once
@@ -35,8 +28,9 @@ function AboutPage() {
                 to the approval of the drug sotorasib.
             </p>
             <p>
-                CryptoShow is a web application for predicting and visualizing cryptic binding sites in protein
-                structures. On top of that, if other conformations of the queried protein exist in the PDB, CryptoShow can search for those,
+                CryptoShow predicts and visualizes cryptic binding sites in protein structures. Unlike general
+                binding-site predictors such as <a href="https://prankweb.cz/" target="_blank" rel="noopener noreferrer">PrankWeb</a>, which
+                target conventional pockets, CryptoShow focuses on the cryptic ones. On top of that, if other conformations of the queried protein exist in the PDB, CryptoShow can search for those,
                 visualize them and show a simple trajectory via interpolation. The trajectory however shouldn't be
                 taken as biological evidence, and further molecular simulation should be run for an exact biological mechanism
                 of the conformational change.

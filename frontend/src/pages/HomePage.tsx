@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useTaskSubmission, useLocalStorage } from "../hooks";
+import { useTheme } from "../hooks/useTheme";
 
 import "./HomePage.css";
 import InputTable from "../components/InputTable";
@@ -10,6 +11,8 @@ function HomePage() {
     const [fileData, setFileData] = useState<File | null>(null);
 
     const navigate = useNavigate();
+    const { theme } = useTheme();
+    const isDarkMode = theme === "dark";
     const { isLoading, resultStatus, submitTask } = useTaskSubmission();
     const { getLastFiveCompletedTasks } = useLocalStorage();
 
@@ -28,9 +31,19 @@ function HomePage() {
             <div>
                 <h2>CryptoShow {window.location.port === "3000" && "(Dev Mode)"}</h2>
             </div>
-            <div>
-                <p>CryptoShow is an application for detection of protein binding sites utilizing the CryptoBench model and ESM-2 embeddings.</p>
+            <div className="home-intro">
+                <p>CryptoShow is an application for detection of cryptic binding sites using a finetuned ESM-2 model trained on the CryptoBench dataset.</p>
             </div>
+            <details className="home-about">
+                <summary>What are cryptic binding sites?</summary>
+                <p>
+                    Some binding sites are not visible in a protein's unbound conformation and only show up when the
+                    protein reshapes upon ligand binding or through its own dynamics. These hidden binding sites (often
+                    called <i>cryptic</i>) can turn proteins once considered &ldquo;undruggable&rdquo; into drug
+                    targets, yet standard predictors tend to miss them. CryptoShow predicts and visualizes them.
+                </p>
+                <Link to="/about">Learn more &rarr;</Link>
+            </details>
             <div className="card">
                 <div className="card-row">
                     <InputTable
@@ -59,6 +72,12 @@ function HomePage() {
                 </ul>
             </div>
             }
+            <div className="home-footer">
+                <p>CryptoShow is a part of services provided by ELIXIR &ndash; European research infrastructure for biological information.</p>
+                <a href="https://elixir-europe.org/" target="_blank" rel="noopener noreferrer">
+                    <img src={isDarkMode ? "/elixir-czech-dark.svg" : "/elixir-czech.svg"} alt="ELIXIR logo" width="120" height="96" />
+                </a>
+            </div>
         </div>
     );
 }

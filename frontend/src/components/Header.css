@@ -12,6 +12,8 @@
 }
 
 .project-name {
+    display: inline-block;
+    padding: 0.5rem 0;
     font-size: 1.25rem;
     font-weight: bold;
     text-decoration: none;
@@ -24,6 +26,7 @@
 
 .header-right {
     display: flex;
+    align-items: center;
     gap: 0.75rem;
 }
 
@@ -31,6 +34,7 @@
     color: var(--accent-color, #646cff);
     text-decoration: none;
     font-size: 0.875rem;
+    padding: 0.5rem 0;
 }
 
 .header-link:hover {
