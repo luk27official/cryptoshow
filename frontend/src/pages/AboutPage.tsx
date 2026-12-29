@@ -19,7 +19,6 @@ function AboutPage() {
         <div className="about-container">
             <h2>About CryptoShow (v{packageJson.version})</h2>
 
-            <h3>Overview</h3>
             <p>
                 Some binding sites are not visible in a protein's unbound conformation and only show up when the protein
                 reshapes upon ligand binding or through its own dynamics. These hidden binding sites (often called <i>cryptic</i>) can turn proteins once
