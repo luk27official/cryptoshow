@@ -26,6 +26,63 @@
     margin-bottom: 0.5rem;
 }
 
+.overview-figure {
+    margin: 0 0 1rem;
+    text-align: center;
+}
+
+.overview-gif {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+.overview-figure figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.author-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.author-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 140px;
+}
+
+.author-photo {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-bottom: 0.5rem;
+}
+
+.author-name {
+    font-weight: 600;
+}
+
+.author-role {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--accent-color);
+}
+
+.author-email {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    word-break: break-word;
+}
+
 @media (max-width: 768px) {
     .about-container {
         padding: 1rem;
