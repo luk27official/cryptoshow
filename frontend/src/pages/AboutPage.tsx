@@ -38,7 +38,7 @@ function AboutPage() {
             <figure className="overview-figure">
                 <img src="/mcl-1.gif" alt="Animation of the cryptic binding site opening in MCL-1" className="overview-gif" />
                 <figcaption>
-                    Another interesting example is the MCL-1 protein (PDB 4ZBF, ligand 4M7), a cancer drug target. Its binding site <a href="https://pubmed.ncbi.nlm.nih.gov/23244564/" target="_blank" rel="noopener noreferrer">opens when two helices shift</a>,
+                    Another interesting example is the MCL-1 protein (PDB <a href="https://cryptoshow.cz/viewer?id=4wmr" target="_blank" rel="noopener noreferrer">4wmr</a>, ligand 865), a cancer drug target. Its binding site <a href="https://pubmed.ncbi.nlm.nih.gov/23244564/" target="_blank" rel="noopener noreferrer">opens when two helices shift</a>,
                     so standard tools like P2Rank don't find the binding site in the ligand-free state. However, the CryptoShow tool is able to identify it, even in the ligand-free state. The original closed state is shown
                     in transparent green for comparison. The ligand was removed for better clarity. The visualization was created by CryptoShow.
                 </figcaption>
