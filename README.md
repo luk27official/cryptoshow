@@ -40,6 +40,7 @@ The frontend is then available at `localhost:80`. For full build, run, deploymen
 
 - [Installation & deployment](docs/installation.md)
 - [AHoJ-DB integration](docs/ahoj-db.md)
+- [API reference (Swagger)](https://cryptoshow.cz/api/docs)
 - Local frontend development: [`frontend/README.md`](frontend/README.md)
 - Local backend development: [`backend/README.md`](backend/README.md)
 
