@@ -38,11 +38,20 @@ The frontend is then available at `localhost:80`. For full build, run, deploymen
 
 ## Documentation
 
+- [User guide](docs/user-guide.md)
 - [Installation & deployment](docs/installation.md)
 - [AHoJ-DB integration](docs/ahoj-db.md)
 - [API reference (Swagger)](https://cryptoshow.cz/api/docs)
 - Local frontend development: [`frontend/README.md`](frontend/README.md)
 - Local backend development: [`backend/README.md`](backend/README.md)
+
+## External resources
+
+- **AHoJ** - apo–holo structure search ([paper](https://doi.org/10.1093/bioinformatics/btac701), [web](https://apoholo.cz/))
+- **AHoJ-DB** - database of apo–holo conformations ([paper](https://doi.org/10.1016/j.jmb.2024.168545), [web](https://apoholo.cz/))
+- **CryptoBench** - cryptic binding site dataset the model was trained on ([paper](https://doi.org/10.1093/bioinformatics/btae745))
+- **Model training** - finetuning the ESM-2 model for cryptic site prediction ([paper](https://doi.org/10.1145/3765612.3767221))
+- **seq2pocket** - the prediction pipeline ([paper](https://doi.org/10.1093/bioinformatics/btag778))
 
 ## Contact us
 
