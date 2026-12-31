@@ -1,12 +1,13 @@
-# AHoJ-DB Integration
+# AHoJ Integration
 
 Beyond predicting cryptic binding sites on a single structure, CryptoShow can place that
-structure in the context of the protein's other known conformations. It does this through searching
-a database of precomputed apo (ligand-free) and holo (ligand-bound) forms of protein structures named [AHoJ-DB](https://apoholo.cz/).
+structure in the context of the protein's other known conformations. It does this through
+[AHoJ](https://apoholo.cz/), a service that searches the PDB for other structures of the same
+protein and sorts them into apo (ligand-free) and holo (ligand-bound) forms relative to the query.
 
-## How CryptoShow integrates AHoJ-DB
+## How CryptoShow integrates AHoJ
 
-The integration runs per predicted pocket in three stages, i.e. each predicted pocket requires a separate call into the AHoJ-DB. 
+The integration runs per predicted pocket in three stages, i.e. each predicted pocket requires a separate AHoJ query. 
 
 ### 1. Building the query
 
@@ -16,7 +17,7 @@ residue nearest that center, and builds an AHoJ query of the form `<structure> <
 (`{ "job_name": ..., "queries": ..., "options": {} }`).
 
 Because the query uses the structure's identifier, this works only for a PDB or UniProt/AlphaFold
-input known to AHoJ-DB; a custom uploaded structure has no such identifier and skips this step (however it
+input AHoJ can resolve; a custom uploaded structure has no such identifier and skips this step (however it
 still gets the prediction of cryptic binding sites).
 
 ### 2. Running the AHoJ job

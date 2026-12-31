@@ -6,19 +6,19 @@
 
 CryptoShow is a web application for predicting and visualizing **cryptic binding sites** in protein structures. Cryptic sites stay hidden in a protein's unbound conformation and only appear when the protein reshapes upon ligand binding or through its own dynamics, so general binding-site predictors such as [PrankWeb](https://prankweb.cz/) / [P2Rank](https://github.com/rdk/p2rank), might miss those sites.
 
-CryptoShow runs on top of a [finetuned ESM-2 protein language model](https://doi.org/10.1145/3765612.3767221) trained on the [CryptoBench](https://doi.org/10.1093/bioinformatics/btae745) dataset to predict cryptic binding residues. If other conformations of the queried protein exist in the PDB, CryptoShow fetches them through [AHoJ-DB](https://apoholo.cz/) and shows a simple interpolated trajectory between them (see the [AHoJ-DB integration docs](docs/ahoj-db.md)).
+CryptoShow runs on top of a [finetuned ESM-2 protein language model](https://doi.org/10.1145/3765612.3767221) trained on the [CryptoBench](https://doi.org/10.1093/bioinformatics/btae745) dataset to predict cryptic binding residues. If other conformations of the queried protein exist in the PDB, CryptoShow fetches them through [AHoJ](https://apoholo.cz/) and shows a simple interpolated trajectory between them (see the [AHoJ integration docs](docs/ahoj.md)).
 
 <p align="center">
   <img src="frontend/public/mcl-1.gif" alt="Cryptic binding site opening in MCL-1" />
 </p>
 
-> The cryptic binding site of MCL-1 (PDB [4ZBF](https://www.rcsb.org/structure/4ZBF), ligand 4M7), a cancer drug target, [opens when two helices shift](https://pubmed.ncbi.nlm.nih.gov/23244564/), so standard tools like P2Rank do not find it in the ligand-free state, whereas CryptoShow identifies it. The original closed state is shown in transparent green for comparison; the ligand was removed for clarity.
+> The cryptic binding site of MCL-1 (PDB [4WMR](https://www.rcsb.org/structure/4WMR), ligand 865), a cancer drug target, [opens when two helices shift](https://pubmed.ncbi.nlm.nih.gov/23244564/), so standard tools like P2Rank do not find it in the ligand-free state, whereas CryptoShow identifies it. The original closed state is shown in transparent green for comparison; the ligand was removed for clarity.
 
 ## Features
 
 - Residue-level prediction of cryptic binding sites
 - Interactive 3D visualization in the browser ([Mol*](https://molstar.org/))
-- Retrieval of alternative apo/holo conformations from [AHoJ-DB](docs/ahoj-db.md)
+- Retrieval of alternative apo/holo conformations from [AHoJ](docs/ahoj.md)
 - Interpolated trajectory between conformations
 
 ## Tech stack
@@ -40,7 +40,7 @@ The frontend is then available at `localhost:80`. For full build, run, deploymen
 
 - [User guide](docs/user-guide.md)
 - [Installation & deployment](docs/installation.md)
-- [AHoJ-DB integration](docs/ahoj-db.md)
+- [AHoJ integration](docs/ahoj.md)
 - [API reference (Swagger)](https://cryptoshow.cz/api/docs)
 - Local frontend development: [`frontend/README.md`](frontend/README.md)
 - Local backend development: [`backend/README.md`](backend/README.md)

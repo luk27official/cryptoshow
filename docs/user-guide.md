@@ -34,8 +34,8 @@ highlighted. For each pocket, it is possible to:
 
 On a pocket, clicking **"Obtain conformational ensemble"** starts an AHoJ query.
 
-The query goes to [AHoJ-DB](https://apoholo.cz/), a database that collects other experimentally
-solved structures of the same protein from the PDB and splits them into **apo** (ligand-free) and
+The query goes to [AHoJ](https://apoholo.cz/), a service that searches the PDB for other
+experimentally solved structures of the same protein and splits them into **apo** (ligand-free) and
 **holo** (ligand-bound) states, already superposed onto the query structure.
 
 A site is cryptic because it is absent or hidden in the apo state and only forms in the holo state.
